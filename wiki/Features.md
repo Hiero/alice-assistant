@@ -16,6 +16,8 @@ Everything Alice can do. For the parts that need a key or a server, see [[Config
 - Steam prices and sales, including which games on your public wishlist are on sale
 - Looks up any Steam game by name: whether it's out, its release date, price and rating, and what its most helpful reviews say
 - Films and TV series without spoilers: the premise, cast, age rating, IMDb, Rotten Tomatoes and Metacritic scores, what reviewers think, and which streaming services in your country have it (Brazil by default), with links. Needs free TMDB and OMDb keys (see [[Configuration]]).
+- New visual novels in English from VNDB: Japanese visual novels with a new official release or fan translation, already out or coming soon, without machine translations or nukige. First-time translations come before new versions of old ones. The morning summary can mention them too.
+- Your AniList: what you're watching and reading, and updates to episodes, chapters, volumes, scores and statuses. Needs a token (see [[Configuration]]).
 - Recommends the best reviewed Steam games of a genre, or the ones most like a game you name
 - Recommends new Steam releases from your most played games, read from Steam's files on this computer (no login or key)
 - Lists the games released on Steam on any day, with clickable store links. Each day is saved as a CSV in `~/.local/share/alice/steam`.

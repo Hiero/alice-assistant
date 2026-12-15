@@ -16,12 +16,13 @@ Set these in `~/.config/alice/env`, then run `systemctl --user restart alice-bac
 | `JELLYFIN_API_KEY` | None | A Jellyfin API key. Keep this file private with `chmod 600`. |
 | `TMDB_API_KEY` | None | A free key from themoviedb.org (Settings → API), for films and series |
 | `OMDB_API_KEY` | None | A free key from omdbapi.com, for IMDb, Rotten Tomatoes and Metacritic scores. Optional. |
+| `ANILIST_TOKEN` | None | Lets her read and update your AniList. See [AniList](#anilist) below. |
 | `ALICE_WATCH_REGION` | `BR` | Country whose streaming services and age ratings she reports |
 | `ALICE_STEAM_COUNTRY` | `br` | Steam store region, which sets the currency of game prices |
 | `ALICE_WEATHER_LOCATION` | None | Your home city for the weather, like `Campinas, Sao Paulo`. She can also just remember it. |
 | `ALICE_NEWS_EDITION` | `us` | Default Google News edition: `us` for English or `br` for Brazilian news |
 | `JELLYFIN_USER` | Most recently active | Whose Jellyfin playlists and favorites to use |
-| `ALICE_MORNING` | `weather,wishlist` | What the morning summary shows, or `off` |
+| `ALICE_MORNING` | `weather,wishlist` | What the morning summary shows, or `off`. Add `novels` for new visual novels in English. |
 | `ALICE_STEAM_ROOT` | Found automatically | Steam's install folder, if it's somewhere unusual |
 | `ALICE_STEAM_DIR` | `~/.local/share/alice/steam` | Where each day's Steam releases are saved as CSV |
 | `ALICE_CONTEXT_TOKENS` | `16384` | The model's context window, matching `num_ctx` in `backend/Modelfile`. A request that fills 80% of it is reported in `journalctl --user -u alice-backend`. |
@@ -35,3 +36,11 @@ Set these in `~/.config/alice/env`, then run `systemctl --user restart alice-bac
 | `ALICE_MEMORY_FILE` | `~/.local/share/alice/memory.md` | Her saved memories |
 
 Screen viewing is refused when `ALICE_BASE_URL` isn't local, so screenshots never go to a cloud provider.
+
+## AniList
+
+1. On AniList, open Settings → Developer → Create New Client. Any name works; set the redirect URL to `https://anilist.co/api/v2/oauth/pin`.
+2. Open `https://anilist.co/api/v2/oauth/authorize?client_id=YOUR_CLIENT_ID&response_type=token` with the client's ID in it, and approve.
+3. Put the token it shows in `~/.config/alice/env` as `ANILIST_TOKEN=...`, and restart the backend.
+
+The token lasts a year and can change your list, so keep the file private with `chmod 600`.

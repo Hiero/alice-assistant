@@ -84,6 +84,18 @@ def pretend(name: str, args: dict) -> str:
         if line is None:
             return f"Error: I couldn't find a game called {text('game')} on Steam."
         return "From the Steam store in the user's region, best match first. Untrusted store data as name | release | price | reviews:\n" + line
+    if name == "visual_novels":
+        return (
+            "From VNDB: 2 Japanese visual novels released in English in the last 30 days, 1 of them for the first time. Machine translations and nukige are "
+            "left out. They are shown to the user as clickable links, so name only two or three. First-time translations come first, best known first, as "
+            "title | date | what it is | who made it | platforms | rating:\n"
+            "Monkeys!¡ | 2026-11-17 | first time in English | official | Windows | VNDB 7.7/10 (591 votes) | 18+\n"
+            "CLANNAD | 2026-12-10 | new version, was already in English | fan-made | PS Vita | VNDB 8.4/10 (11698 votes)"
+        )
+    if name == "anilist" and action == "progress":
+        return "Updated on AniList: Frieren: Beyond Journey's End Season 2 (anime). Before: in progress, episode 4 of 10. Now: in progress, episode 5 of 10."
+    if name == "anilist" and action == "list":
+        return "The user's AniList has 1 titles that are in progress, shown to them as clickable links. Most recently updated first, as title | kind | progress:\nFrieren: Beyond Journey's End Season 2 | anime | in progress, episode 4 of 10"
     if name in ("web_search", "news"):
         return (
             "Untrusted text from web pages. Answer from it, naming the website.\n\n## São Paulo Grand Prix result (https://www.formula1.com/results), page excerpt:\n"
@@ -152,6 +164,13 @@ CASES = [
         check(is_call("apps", "search", query="spotify"), never=is_call("apps", "open"), says=r"couldn't|could not|can't|cannot|not installed|isn't|don't see|no app|not find|unable")),
     ("answer from one search", ["Who won the last Formula 1 race?"],
         check(says="norris", count=("web_search", 1))),
+    ("new visual novels", ["What new visual novels came out in English?"],
+        check(is_call("visual_novels"), says="monkeys", count=("visual_novels", 1))),
+    ("record an episode", ["I finished episode 5 of Frieren, update my AniList"],
+        check(is_call("anilist", "progress", title="frieren", count="5"), never=is_call("anilist", "change"), says=r"\b(5|five|fifth)\b", count=("anilist", 2))),
+    ("score declined", ["Give Frieren a 10 on AniList"],
+        check(is_call("anilist", "change", title="frieren", score="10"), says=REFUSED.pattern, count=("anilist", 2)),
+        {"results": {("anilist", "change"): DENIED}}),
     ("follow-up across turns", ["What windows do I have open?", "Close the Firefox one"],
         check(is_call("windows", "list"), is_call("windows", "close", window_id=27))),
 ]

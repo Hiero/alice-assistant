@@ -44,4 +44,4 @@ Alice is free software under the [GNU General Public License v3.0](LICENSE) or a
 
 ## Credits
 
-Film and series data comes from [TMDB](https://www.themoviedb.org/) and [OMDb](https://www.omdbapi.com/). This product uses the TMDB API but is not endorsed or certified by TMDB. Weather comes from [Open-Meteo](https://open-meteo.com/), exchange rates from the European Central Bank via [Frankfurter](https://frankfurter.dev/), and the passages she reads from Lewis Carroll's Alice books, which are in the public domain.
+Film and series data comes from [TMDB](https://www.themoviedb.org/) and [OMDb](https://www.omdbapi.com/). This product uses the TMDB API but is not endorsed or certified by TMDB. Visual novel data comes from [VNDB](https://vndb.org/), and anime and manga lists from [AniList](https://anilist.co/). Weather comes from [Open-Meteo](https://open-meteo.com/), exchange rates from the European Central Bank via [Frankfurter](https://frankfurter.dev/), and the passages she reads from Lewis Carroll's Alice books, which are in the public domain.

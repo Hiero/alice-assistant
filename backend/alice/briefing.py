@@ -1,4 +1,4 @@
-"""The morning summary shown on the first open of the day: today's weather, and wishlist games that came out or went on sale."""
+"""The morning summary shown on the first open of the day: today's weather, wishlist games that came out or went on sale, and new visual novels in English."""
 
 import asyncio
 import os
@@ -23,9 +23,16 @@ def wishlist_part() -> str:
     return f"🎮 {alert}" if alert else ""
 
 
+def novels_part() -> str:
+    from alice.visualnovels import novels_alert
+
+    alert = novels_alert()
+    return f"📖 {alert}" if alert else ""
+
+
 async def morning_summary() -> str:
     """Each part is optional and fails quietly: a missing city or an offline Steam shouldn't spoil the morning."""
-    makers = {"weather": weather_part, "wishlist": wishlist_part}
+    makers = {"weather": weather_part, "wishlist": wishlist_part, "novels": novels_part}
     lines = []
     for name in PARTS:
         if name not in makers:

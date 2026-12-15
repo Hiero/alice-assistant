@@ -20,8 +20,10 @@ from pathlib import Path
 
 from alice.llm import IS_LOCAL, MODEL, REASONING_ARGS, client
 from alice.occasions import WARDROBE, forget_birthday, outfit_event, preview_forget_birthday, preview_remember_birthday, remember_birthday, today, wear
+from alice.anilist import anilist_change, anilist_list, anilist_progress, anilist_remove, preview_anilist_change, preview_anilist_progress, preview_anilist_remove
 from alice.movies import movie_info, movie_reviews
 from alice.news import news
+from alice.visualnovels import visual_novels
 from alice.websearch import web_search
 from alice.weather import weather
 from alice.steam import steam_releases
@@ -404,7 +406,7 @@ class Action:
     run: Callable[..., Awaitable]
     needs: tuple[str, ...] = ()
     takes: tuple[str, ...] = ()  # Optional arguments.
-    preview: Callable[..., Awaitable[str]] | None = None
+    preview: Callable[..., Awaitable[str | None]] | None = None  # None from it means this call needs no approval.
     title: str = ""
 
 
@@ -429,7 +431,8 @@ def group(name: str, description: str, actions: dict[str, Action], properties: d
         chosen, kept = pick(action, arguments)
         if chosen.preview is None:
             return None
-        return chosen.title, await chosen.preview(**kept)
+        detail = await chosen.preview(**kept)
+        return None if detail is None else (chosen.title, detail)
 
     schema = {"action": {"type": "string", "enum": list(actions), "description": "What to do"}, **properties}
     return Tool(name, description, schema, run, preview=preview, optional=tuple(properties), **flags)
@@ -660,6 +663,39 @@ TOOLS = {
             },
             reads_web=True,
             status="Looking it up…",
+        ),
+        Tool(
+            "visual_novels",
+            "New visual novels in English, from VNDB: Japanese visual novels with a new official release or fan translation. "
+            "Use it whenever the user asks what visual novels came out or are coming, not for facts about one visual novel, which need web_search.",
+            {
+                "when": {"type": "string", "enum": ["recent", "upcoming"], "description": "recent: already out. upcoming: not out yet. Default recent."},
+                "days": integer_param("How many days back or ahead, like 7 for a week. Default 30."),
+            },
+            visual_novels,
+            reads_web=True,
+            optional=("when", "days"),
+            status="Checking VNDB…",
+        ),
+        group(
+            "anilist",
+            "The user's own AniList, which tracks the anime they watch and manga they read. list: what they're watching or reading, or "
+            "how far they are in one title. progress: record the episode, chapter or volume they reached. change: set a status "
+            "(like completed or dropped) or a score. remove: delete a title from the list. It finds the title by itself, so don't list first.",
+            {
+                "list": Action(anilist_list, takes=("kind", "status", "title")),
+                "progress": Action(anilist_progress, ("title",), takes=("count", "kind", "unit"), preview=preview_anilist_progress, title="Update AniList?"),
+                "change": Action(anilist_change, ("title",), takes=("status", "score", "kind"), preview=preview_anilist_change, title="Update AniList?"),
+                "remove": Action(anilist_remove, ("title",), takes=("kind",), preview=preview_anilist_remove, title="Remove from AniList?"),
+            },
+            {
+                "title": text_param("The anime or manga, in the user's words, with the season if they said one"),
+                "kind": text_param("anime or manga, if the user said or it's clear, as with episodes or chapters"),
+                "count": text_param('For progress: the number reached, like "5", or "+1" for one more. Default "+1".'),
+                "unit": text_param("For progress: episode, chapter or volume"),
+                "status": {"type": "string", "enum": ["current", "planning", "completed", "paused", "dropped", "repeating"], "description": "For change: the new status. For list: which ones to show, default current."},
+                "score": {"type": "number", "description": "For change: the score from 0 to 10"},
+            },
         ),
         group(
             "system",
