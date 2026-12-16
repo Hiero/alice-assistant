@@ -86,10 +86,11 @@ half4 main(float2 p) {
     q = neck + float2(cos(a) * d.x - sin(a) * d.y, sin(a) * d.x + cos(a) * d.y);
     q.y -= headNod * unit * head;
 
-    // Turning: features in the middle of the face shift more than its outline.
+    // Turning: her face shifts under her hair, nearly as one piece from eye to eye. The squeeze falls in
+    // the hair beside it: across the face it would leave one eye wider than the other.
     float2 f = (q - faceCentre) / faceRadius;
-    float bulge = max(0.0, 1.0 - dot(f, f));
-    q.x -= headTurn * unit * bulge * bulge;
+    float down = max(0.0, 1.0 - f.y * f.y);
+    q.x -= headTurn * unit * (1.0 - smoothstep(0.65, 1.95, abs(f.x))) * down * down;
 
     // Hair tips: below the shoulders, more toward the bottom and the outer edges.
     float low = smoothstep(neck.y + 20.0 * unit, rigSize.y, p.y);
