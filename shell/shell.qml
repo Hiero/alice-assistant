@@ -549,7 +549,7 @@ PanelWindow {
             return win.state;
         }
 
-        // Puts on a wardrobe outfit (queen, evil) or takes it off again; "usual" changes back.
+        // Puts on a wardrobe outfit (queen, evil, halloween...) or takes it off again; "usual" changes back.
         // Bind it to a key in niri, like: qs -p shell ipc call alice toggleOutfit evil
         function toggleOutfit(name: string): string {
             const next = win.outfit === name ? "usual" : name;

@@ -581,6 +581,7 @@ TOOLS = {
             "outfit",
             "Change your own clothes, only when the user asks you to. queen: your Queen Alice outfit from Through the "
             "Looking-Glass, with a crown. evil: Evil Alice, with black hair, red eyes, dark clothes and a sarcastic tongue. "
+            "halloween: your witch costume. christmas, new_year, easter, sweethearts (pink, for Valentine's): your holiday outfits, for any day. "
             "usual: back to your normal dress and self.",
             {"name": {"type": "string", "enum": ["usual", *WARDROBE], "description": "Which outfit to wear"}},
             change_outfit,

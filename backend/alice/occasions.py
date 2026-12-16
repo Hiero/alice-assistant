@@ -12,11 +12,27 @@ GREETED_FILE = Path(os.environ.get("ALICE_GREETED_FILE", DATA_HOME / "alice/gree
 OUTFITS_DIR = Path(__file__).resolve().parents[2] / "shell/assets/outfits"
 STATE_HOME = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state"))
 WORN_FILE = Path(os.environ.get("ALICE_WORN_FILE", STATE_HOME / "alice/outfit"))
-# Outfits she puts on when asked, as opposed to the holiday ones she wears by date. Painted by tools/make_outfit.py.
+# Outfits she puts on when asked. Painted by tools/make_outfit.py.
 WARDROBE = {
     "queen": "your Queen Alice outfit: a jewelled little crown and a red cape over a royal blue dress, which you are sure make "
     "you a real queen, as on the eighth square in Through the Looking-Glass",
     "evil": "your Evil Alice look: black hair, red eyes and a black and crimson gothic dress",
+    "halloween": "your Halloween witch costume: a pointed witch hat and a black, purple and orange dress",
+    "christmas": "your Christmas outfit: a green tartan dress and cape with white fur trim and holly",
+    "new_year": "your New Year outfit: a midnight blue dress full of golden stars",
+    "sweethearts": "your Sweethearts outfit: a dress with pink ribbons and hearts",
+    "easter": "your Easter outfit: a pale blue spring dress with little bunnies",
+}
+# The ones she also wears by herself, by holiday.
+DAY_OUTFITS = {
+    "halloween": "halloween",
+    "christmas_eve": "christmas",
+    "christmas": "christmas",
+    "new_years_eve": "new_year",
+    "new_year": "new_year",
+    "valentines": "sweethearts",
+    "sweethearts": "sweethearts",
+    "easter": "easter",
 }
 USER = "user"
 MONTHS = "January February March April May June July August September October November December".split()
@@ -104,18 +120,8 @@ def holidays(year: int) -> dict[date, str]:
 
 def outfit(day: date) -> str:
     """Her outfit for a big day, if its art is installed: the folder name under shell/assets/outfits."""
-    names = {
-        "halloween": "halloween",
-        "christmas_eve": "christmas",
-        "christmas": "christmas",
-        "new_years_eve": "new_year",
-        "new_year": "new_year",
-        "valentines": "sweethearts",
-        "sweethearts": "sweethearts",
-        "easter": "easter",
-    }
     # One she was asked to put on wins over the day's, until she changes back.
-    name = worn() or names.get(holidays(day.year).get(day, ""), "")
+    name = worn() or DAY_OUTFITS.get(holidays(day.year).get(day, ""), "")
     override = os.environ.get("ALICE_OUTFIT")  # For trying an outfit on any day.
     if override is not None:
         name = override
@@ -129,10 +135,15 @@ def outfit_event(day: date) -> dict:
 
 
 def worn() -> str:
-    """The wardrobe outfit she was asked to wear, if its art is installed, or "" for her usual dress."""
+    """The wardrobe outfit she was asked to wear, if its art is installed, or "" for her usual dress.
+    A holiday outfit put on before today gives way on a day that has its own."""
     try:
         name = WORN_FILE.read_text().strip()
+        since = date.fromtimestamp(WORN_FILE.stat().st_mtime)
     except OSError:
+        return ""
+    day = today()
+    if name in DAY_OUTFITS.values() and since < day and holidays(day.year).get(day) in DAY_OUTFITS:
         return ""
     return name if name in WARDROBE and (OUTFITS_DIR / name / "alice-neutral.png").exists() else ""
 
