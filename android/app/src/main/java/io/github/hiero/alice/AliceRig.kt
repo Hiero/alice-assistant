@@ -415,7 +415,9 @@ private fun DrawScope.drawFigure(motion: Motion, art: Art, unit: Float, dress: D
 
     // Drawn overlays, used where a mood has no painted face.
     layer("blush", motion.blushLevel)
-    layer("halflid", motion.halfLids * (1 - motion.happyEyes))
+    // A blink goes open, half closed, closed: faded lids would let her eyes shine through them.
+    val blinkHalf = if (motion.blink > 0.15f && motion.blink <= 0.7f) 1f else 0f
+    layer("halflid", max(motion.halfLids, blinkHalf) * (1 - motion.happyEyes))
     layer("happy", motion.happyEyes)
 
     // Her open mouth, cut from the speaking art and opened as wide as she talks. Every face shares the spot.
@@ -438,7 +440,7 @@ private fun DrawScope.drawFigure(motion: Motion, art: Art, unit: Float, dress: D
     }
 
     // Closed eyes. Smiling ^^ eyes are already shut.
-    layer("blink", motion.blink * (1 - motion.happyEyes))
+    layer("blink", (if (motion.blink > 0.7f) 1f else 0f) * (1 - motion.happyEyes))
 
     // Her birthday hat, tilted over the right side of her head, unless the outfit has a hat or crown already.
     val hat = art.partyHat()

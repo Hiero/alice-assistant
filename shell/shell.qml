@@ -122,6 +122,9 @@ PanelWindow {
     property real breath: 0
     property real hairSway: 0
     property real blink: 0
+    // A blink goes open, half closed, closed. Fading the lids in would let her eyes shine through them.
+    readonly property bool blinkShut: blink > 0.7
+    readonly property bool blinkHalf: blink > 0.15 && !blinkShut
     property real mouthLevel: 0
     // Occasional idle gestures: a curious tilt, or a glance to one side.
     property real gestureAngle: 0
@@ -750,7 +753,7 @@ PanelWindow {
                                     mipmap: true
                                     source: win.faceDir + "alice-" + modelData + ".png"
                                     opacity: modelData === "blush" ? win.blushLevel
-                                        : modelData === "halflid" ? win.halfLids * (1 - win.happyEyes)
+                                        : modelData === "halflid" ? Math.max(win.halfLids, win.blinkHalf ? 1 : 0) * (1 - win.happyEyes)
                                         : win.happyEyes
                                     visible: status === Image.Ready && speakingArt.art && opacity > 0.01
                                 }
@@ -794,7 +797,7 @@ PanelWindow {
                                 source: win.faceDir + "alice-blink.png"
                                 visible: status === Image.Ready && speakingArt.art
                                 // Smiling ^^ eyes are already shut.
-                                opacity: win.blink * (1 - win.happyEyes)
+                                opacity: (win.blinkShut ? 1 : 0) * (1 - win.happyEyes)
                             }
 
                             // A little mark by her head for the mood: sparkles, a sweat drop, a "?".
