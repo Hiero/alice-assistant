@@ -14,8 +14,8 @@ STATE_HOME = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")
 WORN_FILE = Path(os.environ.get("ALICE_WORN_FILE", STATE_HOME / "alice/outfit"))
 # Outfits she puts on when asked, as opposed to the holiday ones she wears by date. Painted by tools/make_outfit.py.
 WARDROBE = {
-    "queen": "your Queen Alice outfit from Through the Looking-Glass, for reaching the eighth square: a jewelled golden "
-    "crown and a red velvet cape trimmed with ermine over a royal blue dress",
+    "queen": "your Queen Alice outfit: a jewelled little crown and a red cape over a royal blue dress, which you are sure make "
+    "you a real queen, as on the eighth square in Through the Looking-Glass",
     "evil": "your Evil Alice look: black hair, red eyes and a black and crimson gothic dress",
 }
 USER = "user"

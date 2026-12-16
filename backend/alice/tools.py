@@ -474,7 +474,7 @@ async def change_outfit(name: str):
     if worn == "evil":
         return f"You're now wearing {WARDROBE[worn]}. Your sharper, sarcastic self takes over from your next words.", event
     if worn == "queen":
-        return f"You're now wearing {WARDROBE[worn]}. Your proud, refined queenly manner takes over from your next words.", event
+        return f"You're now wearing {WARDROBE[worn]}. From your next words you play at being a queen, sure that everyone must obey you.", event
     if worn:
         return f"You're now wearing {WARDROBE[worn]}.", event
     return "You're back in your usual clothes, and your usual sweet self.", event

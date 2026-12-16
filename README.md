@@ -13,7 +13,7 @@ Everything runs on your own machine by default: the language model (through Olla
 - **Looks things up:** web search with sources, weather and forecasts, news, currency, films and series without spoilers, and Steam prices, sales, reviews and recommendations
 - **Plays music** from your Jellyfin server
 - **Remembers** preferences and birthdays, greets you on holidays and gives a morning summary
-- **Has a wardrobe:** holiday outfits, a proud Queen Alice and a sarcastic Evil Alice, each with her own manner
+- **Has a wardrobe:** holiday outfits, a bossy little Queen Alice and a sarcastic Evil Alice, each with her own manner
 - **Comes along on your phone:** an Android companion that talks to her over Tailscale, with a small on-phone model when the PC is out of reach
 
 See [Features](../../wiki/Features) for the full list.

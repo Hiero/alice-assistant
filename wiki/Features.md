@@ -25,6 +25,6 @@ Everything Alice can do. For the parts that need a key or a server, see [[Config
 - Long-term memory for preferences you ask her to remember
 - Greetings for Brazilian holidays, and birthday wishes with a party hat for birthdays you tell her
 - Holiday outfits on Halloween (with a witch hat), Christmas, New Year, Valentine's and Dia dos Namorados, and Easter, if their art is in `shell/assets/outfits/` (see [[Artwork]])
-- A wardrobe she changes into when you ask, or with a keybind: Queen Alice from *Through the Looking-Glass*, with a crown and the airs of a proud young noblewoman (an ojou-sama: "naturally", "my dear" and the odd "Ohohoho!"), and Evil Alice, with black hair, red eyes, a black and crimson dress and a sarcastic, acid tongue. Evil Alice still does everything you ask, and drops the sneer when you're truly upset. The outfit stays on across restarts, over any holiday outfit, until you ask for her usual dress.
+- A wardrobe she changes into when you ask, or with a keybind: Queen Alice, inspired by *Through the Looking-Glass*: a child with a crown and a cape who is certain everything must obey her, royal decrees and all, and Evil Alice, with black hair, red eyes, a black and crimson dress and a sarcastic, acid tongue. Evil Alice still does everything you ask, and drops the sneer when you're truly upset. The outfit stays on across restarts, over any holiday outfit, until you ask for her usual dress.
 - On other days, a passage from Lewis Carroll's Alice books the first time you open her
 - Draggable, click-through floating avatar

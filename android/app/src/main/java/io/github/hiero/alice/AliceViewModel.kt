@@ -82,10 +82,14 @@ class AliceViewModel(app: Application) : AndroidViewModel(app) {
         DebugLog.log("wearing ${dress.outfit.ifEmpty { "her usual dress" }}${if (dress.hat) " and her party hat" else ""}")
     }
 
+    /** Whether an outfit comes with its own faces, as occasions.py decides it on the PC. */
+    private fun hasFaces(outfit: String): Boolean = outfit.isNotEmpty() &&
+        runCatching { getApplication<Application>().assets.open("avatar/outfits/$outfit/alice-blink.png").close() }.isSuccess
+
     /** Debug builds: dresses her on the phone only (the PC sets it again on the next connection). */
     fun tryOn(outfit: String, hat: Boolean) {
         val name = if (outfit == "usual") "" else outfit
-        wear(JSONObject().put("outfit", name).put("faces", name == "evil").put("hat", hat))
+        wear(JSONObject().put("outfit", name).put("faces", hasFaces(name)).put("hat", hat))
     }
 
     /** Talking to her: recorded for the PC's Whisper, or recognised on the phone when the PC is out of reach. */
@@ -246,7 +250,7 @@ class AliceViewModel(app: Application) : AndroidViewModel(app) {
         val today = java.time.LocalDate.now()
         val name = Occasions.outfit(today, offline.worn)
         val hat = Occasions.greeting(today, offline.birthdays, offline.greetings).second
-        if (name != dress.outfit || hat != dress.hat) wear(JSONObject().put("outfit", name).put("faces", name == "evil").put("hat", hat))
+        if (name != dress.outfit || hat != dress.hat) wear(JSONObject().put("outfit", name).put("faces", hasFaces(name)).put("hat", hat))
     }
 
     /** On the first open of a day with a holiday or birthday, she says so, as the desktop does. */
