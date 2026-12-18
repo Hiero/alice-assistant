@@ -622,6 +622,10 @@ class AliceViewModel(app: Application) : AndroidViewModel(app) {
                     DebugLog.log("light brain wrote [${parsed.tag}: ${parsed.arg}], ignored")
                     parsed = parsed.copy(tag = null, arg = null, open = null, search = null)
                 }
+                if (lookup == null && parsed.tag != null && !PhoneAlice.wasAsked(text, parsed.tag!!, parsed.arg.orEmpty())) {
+                    DebugLog.log("[${parsed.tag}: ${parsed.arg}] wasn't asked for, ignored")
+                    parsed = parsed.copy(tag = null, arg = null, open = null, search = null, text = parsed.text.ifEmpty { "Oh, I lost my thread for a moment. What was that?" })
+                }
                 if (lookup == null && parsed.tag == "check" && !tools.checkMakesSense(text, PhoneCheck.topicOf(parsed.arg.orEmpty()))) {
                     DebugLog.log("[check: ${parsed.arg}] wasn't asked for, ignored")
                     parsed = parsed.copy(tag = null, arg = null)

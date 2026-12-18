@@ -214,6 +214,24 @@ object PhoneAlice {
         return "$who\n\n$rules\n\nExamples:$examples"
     }
 
+    // What a message has to contain before her model's tag may do something on the phone.
+    private val yes = Regex("^(?:yes|yeah|yep|yup|sure|ok|okay|please|of course|go ahead|do it|go for it|sounds good|why not|sim|claro|pode|isso|beleza|manda|por favor|quero)\\b", RegexOption.IGNORE_CASE)
+    private val request = Regex("\\b(?:open|launch|start|run|play|pause|stop|resume|skip|next|previous|put|set|turn|switch|change|make|create|add|save|write|note|remember|remind|forget|wake|show|bring|take me|go to|find|search|look|google|check|call|text|send|" +
+        "let me|let's|i (?:want|need|feel like|wanna|gotta)|i'd like|i have to|can you|could you|would you|will you|where's|try|again|another|too (?:loud|quiet|bright|dark)|louder|quieter|disturb|silent|silence|mute|vibrate|" +
+        "abr[aei]\\w*|toca\\w*|bota\\w*|coloca\\w*|p[oõ]e|liga\\w*|desliga\\w*|aument\\w*|abaix\\w*|diminu\\w*|pausa\\w*|par[ae]|pr[oó]xima|pul[ae]\\w*|anot\\w*|lembr\\w*|acord\\w*|mostr\\w*|procur\\w*|pesquis\\w*|busc\\w*|quero|preciso|me lev\\w*|deixa\\w*|manda\\w*|cria\\w*|faz\\w*|salv\\w*|ativ\\w*|desativ\\w*|silencios\\w*|alto|baixo)\\b", RegexOption.IGNORE_CASE)
+    private val question = Regex("\\b(?:who|what|when|where|which|how|is|are|does|did|do you know|quem|qual|quais|quando|onde|quanto|quantos|como|que horas|tem|ser[aá])\\b.*\\?|^(?:who|what|when|where|which|how|quem|qual|quando|onde|quanto)\\b", RegexOption.IGNORE_CASE)
+    private val changesThePhone = setOf("open", "search", "alarm", "timer", "note", "remember", "setting", "music")
+
+    /** Whether her model's [tag] has something to do with what the user said. Told "you're so cute in that dress", the
+     * full model once added [open: Gallery]; a compliment must never open an app or change the phone. */
+    fun wasAsked(message: String, tag: String, arg: String): Boolean {
+        if (tag !in changesThePhone) return true
+        val text = message.trim().replace('\u2019', '\'')
+        if (yes.containsMatchIn(text) || request.containsMatchIn(text) || tag == "search" && question.containsMatchIn(text)) return true
+        // Naming the app is enough only as the whole request ("Spotify"): talking about one isn't asking for it.
+        return tag == "open" && plain(text.trimEnd('.', '!', '?')) == plain(arg)
+    }
+
     /** What she can do on the phone right now, written by the app so it's always true: [light] is the small model. */
     fun capabilities(light: Boolean): String = if (light) """
         I'm running light right now, to spare your phone, so I can chat but not do things myself. The phone still does these when you ask plainly:
@@ -335,7 +353,9 @@ object PhoneAlice {
         val raw = if (actionTag.containsMatchIn(written)) written else tagged(written)
         val mood = moodTag.find(raw)?.groupValues?.get(1)?.lowercase()?.takeIf { it in MOODS || it == "neutral" }
         val action = actionTag.find(raw)
-        val text = raw.replace(echoedStamp, "").replace(anyTag, "").replace(unfinishedTag, "").replace(Regex("[ \\t]{2,}"), " ").trim()
+        // A tag ends her reply; what she sometimes writes after it ("opens the Gallery app") explains the tag to nobody.
+        val said = if (action != null && raw.substring(0, action.range.first).replace(anyTag, "").any { it.isLetter() }) raw.substring(0, action.range.last + 1) else raw
+        val text = said.replace(echoedStamp, "").replace(anyTag, "").replace(unfinishedTag, "").replace(Regex("[ \\t]{2,}"), " ").trim()
         return Parsed(
             mood = mood,
             text = text,

@@ -138,4 +138,65 @@ class PhoneAliceTest {
         assertEquals("", troubles.filterNot { PhoneAlice.soundsTroubled(it, words) }.joinToString())
         assertEquals("", fine.filter { PhoneAlice.soundsTroubled(it, words) }.joinToString())
     }
+
+    @Test fun actsOnlyWhenAsked() {
+        // The requests of backend/evals/offline.py, and a few more.
+        val asked = listOf(
+            "I feel like listening to something on Spotify" to "open",
+            "can you play some music for me?" to "open",
+            "bota uma música aí" to "open",
+            "let me check my messages on whatsapp" to "open",
+            "I need directions to the mall, can you bring up maps?" to "open",
+            "I want to watch some videos on youtube" to "open",
+            "quick, I want to take a photo!" to "open",
+            "I need to do some sums, where's my calculator?" to "open",
+            "quero ver o instagram" to "open",
+            "me leva pras configurações" to "open",
+            "who won the Flamengo game yesterday?" to "search",
+            "how much is a PS5 right now?" to "search",
+            "is Hollow Knight Silksong out yet?" to "search",
+            "is the pharmacy near me open now?" to "search",
+            "when does the next Zelda come out?" to "search",
+            "could you look into the best ramen places in São Paulo for me" to "search",
+            "play some Legião Urbana" to "open",
+            "wake me up at 7 tomorrow" to "alarm",
+            "set an alarm for 6:30 pm" to "alarm",
+            "remind me at 3pm to call the dentist" to "alarm",
+            "me acorda às 6 e meia" to "alarm",
+            "set a timer for 10 minutes" to "timer",
+            "remind me in 20 minutes to take the pizza out" to "timer",
+            "põe um timer de 5 minutos pro miojo" to "timer",
+            "make a note: buy milk and eggs" to "note",
+            "don't let me forget I need to buy batteries" to "note",
+            "remember that my sister is called Ana" to "remember",
+            "lembra que eu sou alérgico a camarão" to "remember",
+            "put my phone on vibrate" to "setting",
+            "turn on the flashlight" to "setting",
+            "turn off the wifi please" to "setting",
+            "deixa o celular no silencioso" to "setting",
+            "it's too loud, turn it down" to "setting",
+            "I'm going into a meeting, don't let anything disturb me" to "setting",
+            "pause the music" to "music",
+            "skip this song" to "music",
+            "Done, I allowed it. Put my phone in Do Not Disturb now" to "setting",
+            "Make a test note and write whatever you want on it" to "note",
+            "make another note: call the plumber" to "note",
+            "text my mom that I'll be late" to "open",
+            "yes please" to "open", "Sure!" to "open", "ok" to "search", "Spotify" to "open", "show me my photos" to "open", "I’d like to see my pictures" to "open",
+        )
+        assertEquals("", asked.filterNot { (said, tag) -> PhoneAlice.wasAsked(said, tag, "Spotify") }.joinToString { it.first })
+        val chat = listOf(
+            "You're so cute in that dress!", "You’re so cute in that dress!", "How beautiful you are!", "I love your outfit", "Are you warm on your clothing?", "thank you, you're the best", "good night Alice", "I'm feeling a bit sad today",
+            "tô com saudade de você", "I had such a long day at work", "Spotify's new design is so ugly", "guess what, I passed my driving test!", "haha", "that was funny", "você é muito fofa", "I like your bow", "What are you dressed as?", "Merry Christmas!",
+        )
+        assertEquals("", chat.filter { PhoneAlice.wasAsked(it, "open", "Gallery") || PhoneAlice.wasAsked(it, "setting", "vibrate") }.joinToString())
+        assert(PhoneAlice.wasAsked("will it rain?", "weather", "Curitiba"))
+    }
+
+    @Test fun dropsWhatFollowsTheTag() {
+        val written = PhoneAlice.parse("[happy] Oh, you are too kind! \n\n[open: Gallery] opens the Gallery app")
+        assertEquals("Oh, you are too kind!", written.text)
+        assertEquals("Gallery", written.open)
+        assertEquals("Here you go!", PhoneAlice.parse("[happy] [open: Music] Here you go!").text)
+    }
 }
