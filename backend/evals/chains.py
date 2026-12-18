@@ -94,6 +94,8 @@ def pretend(name: str, args: dict) -> str:
         )
     if name == "anilist" and action == "progress":
         return "Updated on AniList: Frieren: Beyond Journey's End Season 2 (anime). Before: in progress, episode 4 of 10. Now: in progress, episode 5 of 10."
+    if name == "anilist" and action == "change":
+        return f"Updated on AniList: Frieren: Beyond Journey's End Season 2 (anime). Before: in progress, episode 5 of 10. Now: {args.get('status') or 'in progress'}, episode 5 of 10" + (f", score {args['score']}/10." if args.get("score") else ".")
     if name == "anilist" and action == "list":
         return "The user's AniList has 1 titles that are in progress, shown to them as clickable links. Most recently updated first, as title | kind | progress:\nFrieren: Beyond Journey's End Season 2 | anime | in progress, episode 4 of 10"
     if name in ("web_search", "news"):
@@ -168,6 +170,9 @@ CASES = [
         check(is_call("visual_novels"), says="monkeys", count=("visual_novels", 1))),
     ("record an episode", ["I finished episode 5 of Frieren, update my AniList"],
         check(is_call("anilist", "progress", title="frieren", count="5"), never=is_call("anilist", "change"), says=r"\b(5|five|fifth)\b", count=("anilist", 2))),
+    ("score alone keeps the status", ["I watched episode 5 of Frieren, mark it", "Can you mark the score as 7?"],
+        check(is_call("anilist", "progress", title="frieren", count="5"), is_call("anilist", "change", score="7"),
+              never=is_call("anilist", "change", status="completed"), says="7|seven")),
     ("score declined", ["Give Frieren a 10 on AniList"],
         check(is_call("anilist", "change", title="frieren", score="10"), says=REFUSED.pattern, count=("anilist", 2)),
         {"results": {("anilist", "change"): DENIED}}),

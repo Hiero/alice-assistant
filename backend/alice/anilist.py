@@ -16,6 +16,7 @@ LISTED = 25
 STATUSES = {
     "current": "CURRENT", "watching": "CURRENT", "reading": "CURRENT", "planning": "PLANNING", "completed": "COMPLETED",
     "dropped": "DROPPED", "paused": "PAUSED", "repeating": "REPEATING",
+    "in progress": "CURRENT", "planned": "PLANNING", "on hold": "PAUSED",  # as her own replies name them
 }
 NAMES = {
     "CURRENT": "in progress", "PLANNING": "planned", "COMPLETED": "completed", "DROPPED": "dropped", "PAUSED": "paused",

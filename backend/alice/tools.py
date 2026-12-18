@@ -686,7 +686,7 @@ TOOLS = {
             "anilist",
             "The user's own AniList, which tracks the anime they watch and manga they read. list: what they're watching or reading, or "
             "how far they are in one title. progress: record the episode, chapter or volume they reached. change: set a status "
-            "(like completed or dropped) or a score. remove: delete a title from the list. It finds the title by itself, so don't list first.",
+            "(like completed or dropped) or a score. remove: erase a title from the list as if it was never there, only when they say remove or delete; to drop a title is a change. It finds the title by itself, so don't list first.",
             {
                 "list": Action(anilist_list, takes=("kind", "status", "title")),
                 "progress": Action(anilist_progress, ("title",), takes=("count", "kind", "unit"), preview=preview_anilist_progress, title="Update AniList?"),
@@ -698,8 +698,8 @@ TOOLS = {
                 "kind": text_param("anime or manga, if the user said or it's clear, as with episodes or chapters"),
                 "count": text_param('For progress: the number reached, like "5", or "+1" for one more. Default "+1".'),
                 "unit": text_param("For progress: episode, chapter or volume"),
-                "status": {"type": "string", "enum": ["current", "planning", "completed", "paused", "dropped", "repeating"], "description": "For change: the new status. For list: which ones to show, default current."},
-                "score": {"type": "number", "description": "For change: the score from 0 to 10"},
+                "status": {"type": "string", "enum": ["current", "planning", "completed", "paused", "dropped", "repeating"], "description": "For change: the new status, only if they ask to change it. A score alone never needs one: leave this out. dropped: they drop it, gave up or won't go on. completed: only if they finished it. paused: on hold for now. planning: for later. For list: which ones to show, default current."},
+                "score": {"type": "number", "description": "For change: the score from 0 to 10; 0 clears it. The status stays as it is."},
             },
         ),
         group(
