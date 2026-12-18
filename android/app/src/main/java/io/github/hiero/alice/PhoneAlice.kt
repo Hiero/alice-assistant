@@ -61,6 +61,20 @@ object PhoneAlice {
         "^(?:set|start|put|p[oõ]e|coloca|bota)?\\s*(?:a|an|um)?\\s*timer\\s+(?:for|of|de)?\\s*(.+)$",
         RegexOption.IGNORE_CASE,
     )
+    // An alarm some time from now ("in 10 minutes") is a timer, never an alarm at ten o'clock.
+    private const val LENGTH = "(?:\\d+(?:[.,]\\d+)?\\s*(?:h|hrs?|hours?|horas?|m|mins?|minutes?|minutos?|s|secs?|seconds?|segundos?)(?:\\s+(?:and\\s+|e\\s+)?)?)+"
+    private val alarmIn = Regex(
+        "^(?:(?:set|start|put|make|create|coloca|bota|p[oõ]e|cria)?\\s*(?:an|a|my|um|o)?\\s*(?:alarm|alarme)|wake me(?: up)?|me acord[ae])\\s+(?:(?:for|in|to|para|pra|em|daqui a|daqui)\\s+)*($LENGTH)(?:\\s*(?:from now|a partir de agora))?$",
+        RegexOption.IGNORE_CASE,
+    )
+
+    private val aboutTime = Regex("^(?:(?:set|start|put|make|create|coloca|bota|p[oõ]e|cria)\\s+)?(?:(?:an|a|my|um|o)\\s+)?(?:alarm|alarme|timer)\\b|^(?:wake me|me acord[ae]|remind me|me lembr[ae])\\b", RegexOption.IGNORE_CASE)
+
+    /** "set an alarm for me for half an hour" -> "set an alarm for 30 minutes": the same request, plainly. */
+    private fun plainTimes(text: String) = text.replace(Regex("\\b(alarm|timer) for me\\b", RegexOption.IGNORE_CASE), "$1")
+        .replace(Regex("\\bhalf an hour\\b|\\bmeia hora\\b", RegexOption.IGNORE_CASE), "30 minutes")
+        .replace(Regex("\\b(in|for) an hour\\b", RegexOption.IGNORE_CASE), "$1 1 hour").replace(Regex("\\buma hora\\b", RegexOption.IGNORE_CASE), "1 hora")
+
     // Clear Steam and news requests go straight to the lookup; her model only puts the result into words.
     private val steamGame = listOf(
         Regex("^how much (?:is|does|for) (.+?)(?: cost)? on steam$", RegexOption.IGNORE_CASE),
@@ -219,6 +233,11 @@ object PhoneAlice {
             val stripped = politeness.replaceFirst(text, "").replace(trailingPoliteness, "")
             if (stripped == text) break
             text = stripped
+        }
+        if (aboutTime.containsMatchIn(text)) text = plainTimes(text)
+        alarmIn.matchEntire(text)?.let { match ->
+            val length = PhoneTools.parseTimer(match.groupValues[1].replace(Regex("\\s+(?:and|e)\\s+", RegexOption.IGNORE_CASE), " "))?.first ?: return@let
+            return Answer("I've set a timer, so it rings in ${describe(length)}.", "happy", Action.Tool("timer", "${length / 60} minutes".takeIf { length % 60 == 0 } ?: "$length seconds"))
         }
         if (askCapabilities.matches(text)) return Answer(capabilities(light), if (light) "sleepy" else "happy")
         commands.firstNotNullOfOrNull { (regex, make) -> regex.matchEntire(text)?.let(make) }?.let { (tag, arg) ->

@@ -85,4 +85,28 @@ class PhoneAliceTest {
         assertNull(odd.mood)
         assertEquals("Oh, really?", odd.text)
     }
+
+    private fun tool(text: String) = (PhoneAlice.shortcut(text, emptyList())?.action as? PhoneAlice.Action.Tool)?.let { it.tag to it.arg }
+
+    @Test fun alarmsSomeTimeFromNowAreTimers() {
+        mapOf(
+            "Can you set an alarm for me for 10 minutes from now?" to 600, "set an alarm for 10 minutes from now" to 600, "Set an alarm for 10 minutes" to 600, "set an alarm in 1 hour 30 minutes" to 5400,
+            "wake me up in 20 minutes" to 1200, "set an alarm in half an hour" to 1800, "alarm in an hour" to 3600, "set a timer for me for 5 minutes" to 300,
+            "me acorda em 20 minutos" to 1200, "coloca um alarme para daqui a 10 minutos" to 600, "me acorda daqui a meia hora" to 1800,
+        ).forEach { (said, seconds) ->
+            val (tag, arg) = tool(said) ?: ("nothing" to "")
+            assertEquals(said, "timer", tag)
+            assertEquals(said, seconds, PhoneTools.parseTimer(arg)?.first)
+        }
+    }
+
+    @Test fun alarmsAtATimeStayAlarms() {
+        mapOf("set an alarm for 7" to "07:00", "set an alarm for me for 7:30" to "07:30", "wake me up at 10 pm" to "22:00", "set my alarm for 6:45 am" to "06:45", "me acorda às 7 e meia" to "07:30")
+            .forEach { (said, time) -> assertEquals(said, "alarm" to time, tool(said)) }
+    }
+
+    @Test fun notesKeepTheirWords() {
+        assertEquals("note" to "the cake takes half an hour", tool("make a note: the cake takes half an hour"))
+        assertEquals("note" to "alarm for me for 10 minutes", tool("make a note: alarm for me for 10 minutes"))
+    }
 }
