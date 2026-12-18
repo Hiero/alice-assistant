@@ -486,7 +486,7 @@ class AliceViewModel(app: Application) : AndroidViewModel(app) {
             (answer.action as? PhoneAlice.Action.Tool)?.takeIf { it.tag == "outfit" }?.let { tool ->
                 val changed = changeClothes(tool.arg)
                 answer = changed ?: PhoneAlice.Answer("I looked all through my wardrobe, but that one isn't on this phone.", "worried")
-                pendingNote = if (changed != null) "You just changed your clothes, as the user asked." else "The user asked for an outfit that isn't on this phone, so you didn't change."
+                pendingNote = if (changed != null) "You just changed your clothes, as the user asked." + dress.outfit.let { if (it.isEmpty() || it == "evil" || it == "queen") "" else " Now you are wearing ${Wardrobe.describe(it)}." } else "The user asked for an outfit that isn't on this phone, so you didn't change."
             }
             (answer.action as? PhoneAlice.Action.Tool)?.let { tool ->
                 val outcome = tools.run(tool.tag, tool.arg, text)

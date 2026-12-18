@@ -193,6 +193,8 @@ object PhoneAlice {
         else -> when (arg) { "pause" -> "Paused."; "play" -> "Playing."; "next" -> "On to the next one!"; else -> "Back one." }
     }
 
+    private val askDay = Regex("^(?:(?:tell me|do you know|me (?:diz|fala)) )?(?:(?:what|which) (?:day|date)(?: of the (?:week|month))? (?:is it|it is|is today|today is)(?: today| now)?|(?:what's|what is|whats) (?:the date|the day|today's (?:date|day)|today)(?: today)?|today's date|(?:que|qual) dia (?:é|e) hoje|hoje (?:é|e) que dia|qual (?:é )?a data(?: de hoje)?)$", RegexOption.IGNORE_CASE)
+    private val askTime = Regex("^(?:(?:tell me|do you know|me (?:diz|fala)) )?(?:what time (?:is it|it is)(?: now| right now)?|(?:what's|what is|whats) the time(?: now)?|the time|que horas (?:são|sao)(?: agora)?)$", RegexOption.IGNORE_CASE)
     private val askCapabilities = Regex("^(?:what (?:can|do) you do(?: right now| now| here| offline)?|what are your (?:capabilities|abilities|skills)|help|o que (?:você|vc) (?:pode|consegue|sabe) fazer(?: agora)?|quais (?:são )?(?:as )?suas habilidades)$", RegexOption.IGNORE_CASE)
 
     /** What the app adds to a message that sounds like trouble, while she's Evil or Queen Alice on the light brain:
@@ -244,7 +246,7 @@ object PhoneAlice {
 
     /** A plain request answered without the model ("open X", "search for X", a timer or alarm, a setting, the
      * music, or what she can do); null for anything else. */
-    fun shortcut(message: String, apps: List<App>, light: Boolean = false, dressed: Boolean = false): Answer? {
+    fun shortcut(message: String, apps: List<App>, light: Boolean = false, dressed: Boolean = false, now: java.time.LocalDateTime = java.time.LocalDateTime.now()): Answer? {
         var text = message.trim().trimEnd('.', '!', '?', ' ')
         while (true) {
             val stripped = politeness.replaceFirst(text, "").replace(trailingPoliteness, "")
@@ -256,6 +258,8 @@ object PhoneAlice {
             val length = PhoneTools.parseTimer(match.groupValues[1].replace(Regex("\\s+(?:and|e)\\s+", RegexOption.IGNORE_CASE), " "))?.first ?: return@let
             return Answer("I've set a timer, so it rings in ${describe(length)}.", "happy", Action.Tool("timer", "${length / 60} minutes".takeIf { length % 60 == 0 } ?: "$length seconds"))
         }
+        if (askDay.matches(text)) return Answer("It's ${now.format(java.time.format.DateTimeFormatter.ofPattern("EEEE, d MMMM", java.util.Locale.ENGLISH))}.", "happy")
+        if (askTime.matches(text)) return Answer("It's ${now.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))}.", "happy")
         if (askCapabilities.matches(text)) return Answer(capabilities(light), if (light) "sleepy" else "happy")
         commands.firstNotNullOfOrNull { (regex, make) -> regex.matchEntire(text)?.let(make) }?.let { (tag, arg) ->
             return Answer(commandReply(tag, arg), "happy", Action.Tool(tag, arg))

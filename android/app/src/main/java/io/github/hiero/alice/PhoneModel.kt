@@ -168,7 +168,7 @@ class PhoneModel(
         val wearing = when (val name = outfit()) {
             "" -> ""
             "evil", "queen" -> "\n\n" + asset("offline-$name.txt")
-            else -> "\n\nRight now you are wearing your ${name.replace('_', ' ')} outfit."
+            else -> "\n\nRight now you are wearing ${Wardrobe.describe(name)}."
         }
         // The light brain follows its examples more than its instructions, so there their manner takes the place of hers.
         val base = if (loadedBrain == "light" && outfit() in listOf("evil", "queen")) PhoneAlice.inTheirVoice(prompt(light = true), asset("offline-${outfit()}-light.txt"))

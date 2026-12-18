@@ -50,4 +50,32 @@ class WardrobeTest {
         assertEquals("happy", Wardrobe.reply("usual", "").mood)
         assert("special day" in Wardrobe.reply("usual", "christmas").text)
     }
+
+    @Test fun understandsOtherWordings() {
+        mapOf(
+            "Can you dress yourself in your Easter clothing?" to "easter", "Can you wear your Easter clothing?" to "easter", "Can you wear your New Years attire?" to "new_year",
+            "Can you change your dress to the Christmas one?" to "christmas", "wear the Christmas one" to "christmas", "switch to the Halloween one" to "halloween", "Can you change into your Christmas clothes?" to "christmas",
+            "How about wearing your Easter dress?" to "easter", "why don't you wear your Halloween costume?" to "halloween", "I'd like you to wear your pink dress" to "sweethearts", "Would you mind wearing your Christmas outfit?" to "christmas",
+            "get dressed for Christmas" to "christmas", "get into your witch costume" to "halloween", "try on your New Year's dress" to "new_year", "Can you dress like a princess?" to "queen", "Can you change your outfit to the evil one?" to "evil",
+            "show me your Easter dress" to "easter", "let me see you in your Christmas outfit" to "christmas", "I want to see your Halloween costume" to "halloween", "Halloween outfit, please" to "halloween", "your Christmas dress, please" to "christmas",
+            "wear your Christmas outfit for me, it's so pretty" to "christmas", "Can you change your clothes back to normal?" to "usual", "put your Christmas outfit back on" to "christmas", "put your normal clothes back on" to "usual",
+            "Can you change to your normal clothes?" to "usual", "wear your regular attire" to "usual", "usa seu traje de Natal" to "christmas", "que tal usar a roupa de Natal?" to "christmas",
+        ).filter { (said, outfit) -> ask(said) != outfit }.let { wrong -> assertEquals("", wrong.map { (said, _) -> "$said -> ${ask(said)}" }.joinToString()) }
+    }
+
+    @Test fun stillLeavesTheRestAlone() {
+        listOf(
+            "What's your opinion of your Halloween outfit?", "What are you dressed as?", "Do you like your Easter clothing?", "get me a Christmas dress", "get a Christmas dress", "dress your cat as a witch", "don't wear your evil outfit",
+            "wear your Christmas outfit tomorrow", "Show me Christmas dresses", "show me a Halloween costume", "try the pink one", "your dress is pretty", "your normal dress is prettier", "the pink dress looks good", "I'm wearing a Christmas dress",
+            "change the alarm to the normal one", "use the blue one", "How about a hug?", "what about your Christmas plans?", "Christmas", "tell me about your Christmas outfit", "why not", "get back to work", "try again",
+        ).filter { ask(it) != null }.let { wrong -> assertEquals("", wrong.joinToString { "$it -> ${ask(it)}" }) }
+    }
+
+    @Test fun knowsTheDay() {
+        val now = java.time.LocalDateTime.of(2026, 12, 18, 20, 2)
+        fun said(text: String) = PhoneAlice.shortcut(text, emptyList(), now = now)?.text
+        for (q in listOf("Can you tell me which day it is today?", "What day is it?", "what's today's date?", "what day is today", "What's the date today?", "que dia é hoje?")) assertEquals(q, "It's Friday, 18 December.", said(q))
+        for (q in listOf("What time is it?", "can you tell me what time it is", "que horas são?")) assertEquals(q, "It's 20:02.", said(q))
+        for (q in listOf("what day is Christmas?", "what's the date of the party", "how was your day?", "what time is it in Japan?")) assertEquals(q, null, said(q))
+    }
 }
