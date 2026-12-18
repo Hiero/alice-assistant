@@ -227,7 +227,7 @@ object PhoneAlice {
 
     /** A plain request answered without the model ("open X", "search for X", a timer or alarm, a setting, the
      * music, or what she can do); null for anything else. */
-    fun shortcut(message: String, apps: List<App>, light: Boolean = false): Answer? {
+    fun shortcut(message: String, apps: List<App>, light: Boolean = false, dressed: Boolean = false): Answer? {
         var text = message.trim().trimEnd('.', '!', '?', ' ')
         while (true) {
             val stripped = politeness.replaceFirst(text, "").replace(trailingPoliteness, "")
@@ -243,7 +243,7 @@ object PhoneAlice {
         commands.firstNotNullOfOrNull { (regex, make) -> regex.matchEntire(text)?.let(make) }?.let { (tag, arg) ->
             return Answer(commandReply(tag, arg), "happy", Action.Tool(tag, arg))
         }
-        Wardrobe.asked(text)?.let { return Answer("", "happy", Action.Tool("outfit", it)) }
+        Wardrobe.asked(text, dressed)?.let { return Answer("", "happy", Action.Tool("outfit", it)) }
         remindIn.matchEntire(text)?.let { match ->
             val length = PhoneTools.parseTimer(match.groupValues[1])?.first ?: return@let
             val what = match.groupValues[2].trim()

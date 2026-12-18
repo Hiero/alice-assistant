@@ -478,7 +478,7 @@ class AliceViewModel(app: Application) : AndroidViewModel(app) {
             askPhoneModel(text, "check" to check)
             return
         }
-        val quick = if (check != null) PhoneAlice.Answer(tools.check(check), "neutral") else PhoneAlice.shortcut(text, apps, light)
+        val quick = if (check != null) PhoneAlice.Answer(tools.check(check), "neutral") else PhoneAlice.shortcut(text, apps, light, dressed = dress.outfit.isNotEmpty())
         if (quick != null || !phoneModel.available) {
             var answer = quick ?: PhoneAlice.answer(text, apps)
             var did = ""
