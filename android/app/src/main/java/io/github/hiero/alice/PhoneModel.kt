@@ -176,7 +176,7 @@ class PhoneModel(
         DebugLog.log("new phone conversation: ${earlier.size} earlier messages, ${if (memories == null) "no" else memories.lines().size} memories")
         val config = ConversationConfig(
             systemInstruction = Contents.of(instructions),
-            initialMessages = earlier.map { if (it.role == "user") Message.user(it.text) else Message.model(it.text) },
+            initialMessages = earlier.map { if (it.role == "user") Message.user(it.text) else Message.model(PhoneAlice.tagged(it.text)) },
             samplerConfig = SamplerConfig(topK = 40, topP = 0.95, temperature = 0.8, seed = Random.nextInt()),
             thinkingConfig = ThinkingConfig(false),
         )

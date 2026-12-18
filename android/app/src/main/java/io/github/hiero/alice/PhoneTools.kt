@@ -1,6 +1,7 @@
 package io.github.hiero.alice
 
 import android.app.NotificationManager
+import android.app.AlarmManager
 import android.content.Context
 import android.content.Intent
 import android.hardware.camera2.CameraCharacteristics
@@ -10,6 +11,9 @@ import android.os.SystemClock
 import android.provider.AlarmClock
 import android.provider.Settings
 import android.view.KeyEvent
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
 
 /**
  * What her action tags do on the phone, besides opening apps and searches: the clock, notes and memories (kept
@@ -19,6 +23,24 @@ import android.view.KeyEvent
 class PhoneTools(private val context: Context, private val store: PhoneStore, private val launch: (Intent) -> Boolean) {
     /** What happened: whether it worked, and a few words to add to her reply when the user has to do something. */
     data class Outcome(val done: Boolean, val note: String = "", val did: String = "")
+
+    /** The notes and memories kept in the last few minutes, to tell a repeated tag from a new one. */
+    class Kept(private val clock: () -> Long = System::currentTimeMillis) {
+        private val times = mutableMapOf<String, Long>()
+
+        fun isRepeat(tag: String, text: String): Boolean = times[key(tag, text)]?.let { clock() - it < REPEAT_MS } ?: false
+
+        fun add(tag: String, text: String) {
+            times.values.removeAll { clock() - it >= REPEAT_MS }
+            times[key(tag, text)] = clock()
+        }
+
+        private fun key(tag: String, text: String) = tag + ":" + text.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }.joinToString(" ")
+
+        private companion object { const val REPEAT_MS = 10 * 60 * 1000L }
+    }
+
+    private val kept = Kept()
 
     /** Whether the flashlight is on, as the camera service reports it. */
     @Volatile private var torchOn = false
@@ -40,13 +62,52 @@ class PhoneTools(private val context: Context, private val store: PhoneStore, pr
 
     /** [said] is what the user wrote: when her tag's time can't be read (a small model sometimes garbles it,
      * like "101:100" for "10 minutes"), the time is read from the user's own words instead. */
-    fun run(tag: String, arg: String, said: String = ""): Outcome = runCatching {
+    fun run(tag: String, arg: String, said: String = ""): Outcome {
+        // The user's own words win when they hold a clear time: the model's digits can be mangled yet still readable.
+        val meant = when {
+            tag == "alarm" && (clearClock.containsMatchIn(said) || parseAlarm(arg) == null) -> alarmFrom(said, arg)
+            tag == "timer" && (durationWords.containsMatchIn(said) || parseTimer(arg) == null) -> timerFrom(said, arg)
+            else -> arg
+        }
+        val repeat = kept.isRepeat(tag, meant)
+        return act(tag, meant).also { if (!repeat) store.addDone(tag, meant, it.done, if (it.done) "" else it.note.trim('(', ')')) }
+    }
+
+    /** Looks at whether something she did here worked, without doing it again: [topic] is one of [PhoneCheck]'s. */
+    fun check(topic: String): String {
+        val next = context.getSystemService(AlarmManager::class.java).nextAlarmClock?.triggerTime
+        val now = PhoneCheck.Now(
+            time = LocalDateTime.now(),
+            waiting = store.actions().map { it.kind to it.text }.toSet(),
+            nextAlarm = next?.let { LocalDateTime.ofInstant(Instant.ofEpochMilli(it), ZoneId.systemDefault()) },
+            settings = "${stateLine()}, volume ${audio.getStreamVolume(AudioManager.STREAM_MUSIC)} of ${audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)}",
+            musicPlaying = audio.isMusicActive,
+        )
+        return PhoneCheck.describe(topic, store.done(), now)
+    }
+
+    fun checkMakesSense(message: String, topic: String): Boolean = PhoneCheck.makesSense(message, topic, store.done(), LocalDateTime.now())
+
+    /** Whether she did something in the last few minutes, so "did it work?" is about that. */
+    fun justDidSomething(): Boolean = store.done().lastOrNull()?.time?.isAfter(LocalDateTime.now().minusMinutes(15)) == true
+
+    private fun act(tag: String, arg: String): Outcome = runCatching {
         when (tag) {
-            // The user's own words win when they hold a clear time: the model's digits can be mangled yet still readable.
-            "alarm" -> alarm(if (clearClock.containsMatchIn(said) || parseAlarm(arg) == null) alarmFrom(said, arg) else arg)
-            "timer" -> timer(if (durationWords.containsMatchIn(said) || parseTimer(arg) == null) timerFrom(said, arg) else arg)
-            "note" -> { store.addAction("note", arg); Outcome(true, did = "Saved a note: $arg") }
-            "remember" -> { store.addAction("remember", arg); store.addMemory(arg); Outcome(true, did = "Remembered: $arg") }
+            "alarm" -> alarm(arg)
+            "timer" -> timer(arg)
+            // The small model sometimes writes its last tag again when asked whether it's done: that is kept only once.
+            "note" -> if (kept.isRepeat(tag, arg)) Outcome(true) else {
+                store.addAction("note", arg)
+                kept.add(tag, arg)
+                // The PC files every phone note under this title, so she knows there which one to open.
+                Outcome(true, did = "Saved in the note \"From the phone\": $arg")
+            }
+            "remember" -> if (kept.isRepeat(tag, arg)) Outcome(true) else {
+                store.addAction("remember", arg)
+                store.addMemory(arg)
+                kept.add(tag, arg)
+                Outcome(true, did = "Remembered: $arg")
+            }
             "setting" -> setting(arg.lowercase().trim())
             "music" -> music(arg.lowercase().trim())
             else -> Outcome(false)

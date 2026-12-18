@@ -458,19 +458,27 @@ class AliceViewModel(app: Application) : AndroidViewModel(app) {
         phoneItems.add(asked)
         store.add("user", text)
         val light = currentBrain() == "light"
-        val quick = PhoneAlice.shortcut(text, apps, light)
+        val check = PhoneAlice.check(text, tools.justDidSomething())
+        if (check != null && phoneModel.available) {
+            askPhoneModel(text, "check" to check)
+            return
+        }
+        val quick = if (check != null) PhoneAlice.Answer(tools.check(check), "neutral") else PhoneAlice.shortcut(text, apps, light)
         if (quick != null || !phoneModel.available) {
             var answer = quick ?: PhoneAlice.answer(text, apps)
+            var did = ""
             // A command is done before she says so, so she never claims something that failed (a missing permission).
             (answer.action as? PhoneAlice.Action.Tool)?.let { tool ->
                 val outcome = tools.run(tool.tag, tool.arg, text)
                 DebugLog.log("command ${tool.tag} ${tool.arg}: ${if (outcome.done) "done" else "not done"} ${outcome.note}")
                 if (!outcome.done) answer = answer.copy(text = outcome.note.trim('(', ')').ifEmpty { "That didn't work on the phone." }, mood = "worried")
                 answer = answer.copy(action = null)
+                // Said to the PC only: which note it went into.
+                if (tool.tag == "note" && outcome.did.isNotEmpty()) did = " (${outcome.did}, on the phone.)"
                 pendingNote = if (outcome.done) "You just did [${tool.tag}: ${tool.arg}] for the user." else "Your [${tool.tag}: ${tool.arg}] did NOT work: ${outcome.note.trim('(', ')')} Nothing changed."
             }
             addPhoneReply(answer.text)
-            store.add("assistant", "[${answer.mood}] ${answer.text}")
+            store.add("assistant", "[${answer.mood}] ${answer.text}$did")
             mood = answer.mood
             speakStart = 0L
             hush()
@@ -502,10 +510,15 @@ class AliceViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Opens what she decided on, logging which app actually took it. */
     private fun perform(action: PhoneAlice.Action): Boolean = when (action) {
-        is PhoneAlice.Action.OpenApp -> launch(getApplication<Application>().packageManager.getLaunchIntentForPackage(action.app.pkg))
-        is PhoneAlice.Action.OpenRole -> launch(roleIntent(action.role))
-        is PhoneAlice.Action.Search -> launch(searchIntent(action.query))
+        is PhoneAlice.Action.OpenApp -> recorded("open", action.app.label, launch(getApplication<Application>().packageManager.getLaunchIntentForPackage(action.app.pkg)))
+        is PhoneAlice.Action.OpenRole -> recorded("open", action.role.label, launch(roleIntent(action.role)))
+        is PhoneAlice.Action.Search -> recorded("search", action.query, launch(searchIntent(action.query)))
         is PhoneAlice.Action.Tool -> tools.run(action.tag, action.arg).done
+    }
+
+    private fun recorded(tag: String, what: String, worked: Boolean): Boolean {
+        store.addDone(tag, what, worked, if (worked) "" else "the phone couldn't open $what.")
+        return worked
     }
 
     private fun addPhoneReply(text: String, isError: Boolean = false) {
@@ -585,20 +598,28 @@ class AliceViewModel(app: Application) : AndroidViewModel(app) {
                     DebugLog.log("light brain wrote [${parsed.tag}: ${parsed.arg}], ignored")
                     parsed = parsed.copy(tag = null, arg = null, open = null, search = null)
                 }
+                if (lookup == null && parsed.tag == "check" && !tools.checkMakesSense(text, PhoneCheck.topicOf(parsed.arg.orEmpty()))) {
+                    DebugLog.log("[check: ${parsed.arg}] wasn't asked for, ignored")
+                    parsed = parsed.copy(tag = null, arg = null)
+                }
                 var reply = parsed.text
+                var checked = ""
                 // Facts from the internet are fetched here, then she says what they mean.
                 if (parsed.tag in INFO_TAGS) {
                     val arg = parsed.arg.orEmpty()
+                    val looked = parsed.tag
                     status = when (parsed.tag) {
                         "weather" -> "Looking at the sky…"
                         "currency" -> "Checking today's rate…"
                         "news" -> "Reading the news…"
+                        "check" -> "Having a look…"
                         else -> "Checking Steam…"
                     }
                     val found = try {
                         when (parsed.tag) {
                             "weather" -> PhoneInfo.weather(arg)
                             "currency" -> PhoneInfo.currency(arg)
+                            "check" -> tools.check(PhoneCheck.topicOf(arg)).let { PhoneInfo.Found(it, shown = it) }
                             "news" -> PhoneInfo.news(arg, prefs.getString("newsEdition", "us")!!)
                             else -> if (arg.trim().equals("wishlist", true)) PhoneInfo.steamWishlist(prefs.getString("steamId", "")!!, prefs.getString("steamCountry", "br")!!)
                                 else PhoneInfo.steamGame(arg, prefs.getString("steamCountry", "br")!!)
@@ -611,13 +632,17 @@ class AliceViewModel(app: Application) : AndroidViewModel(app) {
                     DebugLog.log("${parsed.tag} result: ${facts.take(300)}")
                     val asked = if (lookup != null) "The user asked: $text\n" else ""
                     // The figures are written into her bubble by the app; her model only reacts to them.
-                    val followUp = if (found.shown.isNotEmpty())
+                    val followUp = if (parsed.tag == "check")
+                        "($asked" + "You checked, without doing anything again. The user already sees the result, written out: ${found.shown})\n" +
+                            "Now add ONE short sentence of your own about it, starting with a mood tag, with no action tag. Don't repeat the result or claim more than it says."
+                    else if (found.shown.isNotEmpty())
                         "($asked" + "Result of your [${parsed.tag}: ${parsed.arg}]: $facts\nThe user already sees this, written out: ${found.shown})\n" +
                             "Now add ONE short sentence with your reaction or advice for what they asked, like whether to take an umbrella or whether it's a good deal, " +
                             "starting with a mood tag, with no action tag. Do not write any number, price, percentage, date or amount: those are already shown."
                     else "($asked" + "Result of your [${parsed.tag}: ${parsed.arg}]: $facts)\nNow tell the user what it means for what they asked, in one or two sentences, starting with a mood tag, with no action tag. Avoid numbers."
                     val first = listOf(reply, found.shown).filter { it.isNotEmpty() }.joinToString("\n\n")
                     parsed = stream(followUp, first).copy(tag = null, arg = null, open = null, search = null)
+                    if (looked == "check") checked = "${PhoneCheck.topicOf(arg)} = ${found.shown}"
                     reply = "$first ${parsed.text}".trim()
                     status = ""
                     if (found.links.isNotEmpty() && index in items.indices) {
@@ -625,7 +650,8 @@ class AliceViewModel(app: Application) : AndroidViewModel(app) {
                         linksTitle = found.title
                     }
                 }
-                var did = ""
+                // The result is the app's own words, so the conversation keeps it apart from hers.
+                var did = if (checked.isEmpty()) "" else " (Checked: $checked, on the phone.)"
                 parsed.open?.let { name ->
                     val action = PhoneAlice.resolve(name, apps)
                     if (action == null || !perform(action)) reply = (reply + " (I couldn't find $name on your phone, though.)").trim()
@@ -642,7 +668,7 @@ class AliceViewModel(app: Application) : AndroidViewModel(app) {
                     if (outcome.note.isNotEmpty()) reply = "$reply ${outcome.note}".trim()
                     if (outcome.did.isNotEmpty()) did = " (${outcome.did}, on the phone.)"
                 }
-                store.add("assistant", "[${parsed.mood ?: "neutral"}] $reply$did")
+                store.add("assistant", "[${parsed.mood ?: "neutral"}] ${if (checked.isEmpty()) reply else parsed.text}$did")
                 if (index in items.indices) items[index] = items[index].copy(text = reply, links = links, linksTitle = linksTitle)
                 else if (reply.isNotEmpty()) items.add(ChatItem(false, reply, onPhone = true))
                 phoneItems.add(ChatItem(false, reply, onPhone = true))
@@ -848,7 +874,7 @@ class AliceViewModel(app: Application) : AndroidViewModel(app) {
         const val MAX_RETRY_MS = 30000L
         const val MS_PER_CHAR = 55L
         /** Tags whose facts are fetched from the internet and then put into words by a second reply. */
-        val INFO_TAGS = setOf("weather", "currency", "news", "steam")
+        val INFO_TAGS = setOf("weather", "currency", "news", "steam", "check")
         const val MAX_SPEAKING_MS = 8000L
         const val MOOD_REST_MS = 30000L
     }

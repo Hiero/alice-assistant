@@ -99,6 +99,9 @@ object PhoneAlice {
         return null
     }
 
+    /** "Is the note done?": what to check, as [PhoneCheck] names it, or null. */
+    fun check(message: String, justDidSomething: Boolean): String? = PhoneCheck.topic(clean(message), justDidSomething)
+
     private fun clean(message: String): String {
         var text = message.trim().trimEnd('.', '!', '?', ' ')
         while (true) {
@@ -249,18 +252,44 @@ object PhoneAlice {
     /** [tag] and [arg] are her action, like "alarm" and "07:00 wake up"; [open] and [search] are kept for those two. */
     data class Parsed(val mood: String?, val text: String, val open: String?, val search: String?, val tag: String? = null, val arg: String? = null)
 
-    val TAGS = listOf("open", "search", "alarm", "timer", "note", "remember", "setting", "music", "weather", "currency", "news", "steam")
+    val TAGS = listOf("open", "search", "alarm", "timer", "note", "remember", "setting", "music", "weather", "currency", "news", "steam", "check")
 
     private val moodTag = Regex("^\\s*\\[\\s*([A-Za-z]+)\\s*]")
-    private val actionTag = Regex("\\[\\s*(open|search|alarm|timer|note|remember|setting|music|weather|currency|news|steam)\\s*:\\s*([^\\]]+)]", RegexOption.IGNORE_CASE)
+    private val actionTag = Regex("\\[\\s*(open|search|alarm|timer|note|remember|setting|music|weather|currency|news|steam|check)\\s*:\\s*([^\\]]+)]", RegexOption.IGNORE_CASE)
     /** Her message's time stamp, sometimes echoed back by the small model; never shown. */
     private val echoedStamp = Regex("\\s*\\(?\\b(?:when it was )?sent [A-Z][a-z]+day,[^\\n]*|\\s*\\(?\\bPhone: ringer[^\\n]*", RegexOption.IGNORE_CASE)
     private val anyTag = Regex("\\[[^\\]]*]")
     private val unfinishedTag = Regex("\\[[^\\]]*$")
 
+    // What she did is kept in the conversation as words for the PC, like "(Remembered: Ana is a doctor, on the phone.)".
+    private val didNote = Regex(
+        "\\s*\\((Saved a note: |Saved in the note \"From the phone\": |Remembered: |Set an alarm for |Started a |Opened a web search for |Opened |Phone set to |Flashlight |Do Not Disturb |Volume |Brightness |Music: |Checked: )" +
+            "((?:(?!\\son the phone\\.\\)).)*?),? on the phone\\.\\)\\s*$", RegexOption.DOT_MATCHES_ALL)
+
+    /** [text] with those words turned back into the action tag they stand for. Her phone model must see its earlier
+     * actions as tags: shown the words, it copies them instead of writing a tag, and claims what was never done. */
+    fun tagged(text: String): String {
+        val match = didNote.find(text) ?: return text
+        val what = match.groupValues[2].trim()
+        val tag = when (match.groupValues[1].trim()) {
+            "Saved a note:", "Saved in the note \"From the phone\":" -> "note: $what"
+            "Remembered:" -> "remember: $what"
+            "Set an alarm for" -> "alarm: $what"
+            "Started a" -> "timer: " + what.replace(Regex("^(\\d+)-minute timer"), "$1 minutes")
+            "Opened a web search for" -> "search: ${what.trim('"')}"
+            "Opened" -> if (what.startsWith("the ") && what.endsWith(" switch")) "setting: ${what.removePrefix("the ").removeSuffix(" switch")}" else "open: $what"
+            "Phone set to" -> "setting: $what"
+            "Music:" -> "music: $what"
+            "Checked:" -> "check: ${what.substringBefore(" = ")}"
+            else -> "setting: ${match.groupValues[1].trim()} $what".lowercase()
+        }
+        return text.substring(0, match.range.first).trimEnd() + " [$tag]"
+    }
+
     /** Her mood, the words to show and her action, from the model's text so far. Tags are never shown,
      * including one still being written at the end. */
-    fun parse(raw: String): Parsed {
+    fun parse(written: String): Parsed {
+        val raw = if (actionTag.containsMatchIn(written)) written else tagged(written)
         val mood = moodTag.find(raw)?.groupValues?.get(1)?.lowercase()?.takeIf { it in MOODS || it == "neutral" }
         val action = actionTag.find(raw)
         val text = raw.replace(echoedStamp, "").replace(anyTag, "").replace(unfinishedTag, "").replace(Regex("[ \\t]{2,}"), " ").trim()

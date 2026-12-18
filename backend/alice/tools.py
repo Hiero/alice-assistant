@@ -261,7 +261,11 @@ async def list_notes() -> str:
 
 
 async def read_note(title: str) -> str:
-    return note_path(title).read_text()[-MAX_OUTPUT_CHARS:]
+    path = note_path(title)
+    existing = sorted(p.stem for p in NOTES_DIR.glob("*.md"))
+    if path.stem not in existing:
+        raise ValueError(f"There is no note with that title. The notes are: {', '.join(existing) or '(none yet)'}.")
+    return path.read_text()[-MAX_OUTPUT_CHARS:]
 
 
 async def preview_add_note(title: str, text: str) -> str:

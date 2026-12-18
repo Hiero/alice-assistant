@@ -46,6 +46,7 @@ A second, smaller model (Gemma 4 E2B, 2.6 GB) spares the phone when it's warm or
 
 Her phone model answers with an action tag when there's something to do, and the app does it:
 
+- check what she did: "is the note done?", "did the timer start?" or "did it work?" is answered by the app from its own records and the phone's settings (`PhoneCheck.kt`), and nothing is done a second time
 - open apps (a kind of app, like music or maps, opens the phone's default one) and web searches
 - the weather (Open-Meteo), exchange rates (the ECB's, via Frankfurter), news (Google News) and Steam (a game's price, sale and release, or the wishlist games on sale), fetched with the phone's own internet; she then says what they mean, with news and Steam results as links under her reply. The PC tells the phone the Steam account and region and the news edition; no API keys leave the PC
 - alarms and timers in the Clock app, notes and "remember that…" (added to her PC notes and memory on the next sync)

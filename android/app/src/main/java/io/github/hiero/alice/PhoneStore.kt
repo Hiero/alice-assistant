@@ -4,6 +4,7 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.time.LocalDateTime
 
 /**
  * What the phone keeps between runs:
@@ -20,6 +21,7 @@ class PhoneStore(context: Context) {
 
     private val pendingFile = File(context.filesDir, "phone-turns.json")
     private val offlineFile = File(context.filesDir, "offline-context.json")
+    private val doneFile = File(context.filesDir, "phone-done.json")
     private val actionsFile = File(context.filesDir, "phone-actions.json")
 
     /** Notes and memories made on the phone, for the PC to keep: kind "note" or "remember". */
@@ -38,6 +40,22 @@ class PhoneStore(context: Context) {
         val array = JSONArray()
         list.takeLast(MAX_PENDING).forEach { array.put(JSONObject().put("kind", it.kind).put("text", it.text).put("time", it.time)) }
         write(actionsFile, array.toString())
+    }
+
+    /** What she did on the phone lately, worked or not, for [PhoneCheck]. */
+    @Synchronized fun done(): List<PhoneCheck.Done> = runCatching {
+        val array = JSONArray(doneFile.readText())
+        (0 until array.length()).map { array.getJSONObject(it) }.map {
+            PhoneCheck.Done(it.getString("tag"), it.getString("arg"), LocalDateTime.parse(it.getString("time")), it.getBoolean("ok"), it.optString("problem"))
+        }
+    }.getOrDefault(emptyList())
+
+    @Synchronized fun addDone(tag: String, arg: String, ok: Boolean, problem: String = "") {
+        val array = JSONArray()
+        (done() + PhoneCheck.Done(tag, arg, LocalDateTime.now(), ok, problem)).takeLast(MAX_DONE).forEach {
+            array.put(JSONObject().put("tag", it.tag).put("arg", it.arg).put("time", it.time.toString()).put("ok", it.ok).put("problem", it.problem))
+        }
+        write(doneFile, array.toString())
     }
 
     fun actionsJson(list: List<Action>): JSONArray = JSONArray().apply {
@@ -107,5 +125,6 @@ class PhoneStore(context: Context) {
 
     companion object {
         private const val MAX_PENDING = 80
+        private const val MAX_DONE = 30
     }
 }

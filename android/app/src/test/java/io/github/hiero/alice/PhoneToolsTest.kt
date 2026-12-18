@@ -8,6 +8,18 @@ import org.junit.Test
 import java.time.LocalDate
 
 class PhoneToolsTest {
+    @Test fun keepsARepeatedNoteOnce() {
+        var now = 0L
+        val kept = PhoneTools.Kept { now }
+        assertFalse(kept.isRepeat("note", "Buy milk."))
+        kept.add("note", "Buy milk.")
+        assertTrue(kept.isRepeat("note", "buy  milk"))
+        assertFalse(kept.isRepeat("note", "Buy 2 milk"))
+        assertFalse(kept.isRepeat("remember", "Buy milk."))
+        now += 11 * 60 * 1000
+        assertFalse(kept.isRepeat("note", "Buy milk."))
+    }
+
     @Test fun readsAlarmTimes() {
         assertEquals(Triple(7, 0, "wake up"), PhoneTools.parseAlarm("07:00 wake up"))
         assertEquals(Triple(18, 30, ""), PhoneTools.parseAlarm("18:30"))

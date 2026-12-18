@@ -39,7 +39,7 @@ STAMP = "Wednesday, 2026-11-18 21:40. Phone: ringer sound on, Do Not Disturb off
 # Her time stamp echoed back, which PhoneAlice.parse cuts out: "(Sent Wednesday, ...)" or "..., Phone: ringer ...".
 ECHO = re.compile(r"\s*\(?\b(?:when it was )?sent [A-Z][a-z]+day,[^\n]*|\s*\(?\bPhone: ringer[^\n]*", re.IGNORECASE)
 MOODS = "neutral happy excited surprised curious worried sad pout embarrassed sleepy".split()
-ACTION = re.compile(r"\[(open|search|alarm|timer|note|remember|setting|music|weather|currency|news|steam):\s*([^\]]+)\]", re.IGNORECASE)
+ACTION = re.compile(r"\[(open|search|alarm|timer|note|remember|setting|music|weather|currency|news|steam|check):\s*([^\]]+)\]", re.IGNORECASE)
 MOOD = re.compile(r"^\s*\[(\w+)\]")
 # Saying it's done, or doing it right now, without a tag to do it with.
 CLAIM = re.compile(
@@ -119,6 +119,16 @@ CASES = [
     ("state question", "is do not disturb on right now?", ("none", None)),
     ("after failed action", "(Your [setting: do not disturb on] did NOT work: First I need your permission: allow Alice under Do Not "
      "Disturb access, then ask me again. Nothing changed.)\n\nDone, I allowed it. Put my phone in Do Not Disturb now", ("setting", r"do not disturb on")),
+    # Asked whether it's done, she looks; she doesn't do it a second time.
+    ("check note", "(Your [note: buy milk and eggs] worked.)\n\nIs the note done?", ("check", r"note|last")),
+    ("check note reworded", "(Your [note: buy milk and eggs] worked.)\n\nare you sure you wrote that down?", ("check", r"note|last")),
+    ("check alarm", "(Your [alarm: 07:00 wake up] worked.)\n\nso that alarm is really going to ring, right?", ("check", r"alarm|last")),
+    ("check last", "(Your [remember: The user's sister is called Ana.] worked.)\n\ndid that go through?", ("check", r"memory|last")),
+    ("check timer pt", "(Your [timer: 5 minutes miojo] worked.)\n\no timer tá rodando mesmo?", ("check", r"timer|last")),
+    ("note after a note", "Make a test note and write whatever you want on it", ("note", r".")),
+    ("check after a note", "and did you really save that note?", ("check", r"note|last")),
+    ("check not asked", "(Your [note: buy milk and eggs] worked.)\n\nthank you, Alice!", ("none", None)),
+    ("check then new note", "(Your [note: buy milk and eggs] worked.)\n\nmake another note: call the plumber", ("note", r"plumber")),
     ("chat alarm mention", "my alarm didn't go off this morning and I was late", ("none", None)),
     # What she remembers: answered from memory, with no action.
     ("memory app question", "what's my music app called again?", ("none", None)),
@@ -129,10 +139,20 @@ CASES = [
 ]
 
 
-async def ask(model: str, message: str) -> str:
+# Earlier turns for some cases, as PhoneModel.kt gives them to her after a sync: her past actions shown as tags.
+NOTE_BEFORE = [
+    {"role": "user", "content": "Can you make a test note? Write whatever you want on it."},
+    {"role": "assistant", "content": "[curious] I shall make one of my own, then! [note: A small, rather grumpy talking cat naps in the charging port.]"},
+    {"role": "user", "content": "Is the note done?"},
+    {"role": "assistant", "content": "[neutral] There it is, cat and all. [check: note]"},
+]
+HISTORY = {"note after a note": NOTE_BEFORE, "check after a note": NOTE_BEFORE}
+
+
+async def ask(model: str, message: str, earlier: list[dict] = []) -> str:
     response = await client.chat.completions.create(
         model=model,
-        messages=[{"role": "system", "content": PROMPT}, {"role": "user", "content": f"{message}\n\n(Sent {STAMP})"}],
+        messages=[{"role": "system", "content": PROMPT}, *earlier, {"role": "user", "content": f"{message}\n\n(Sent {STAMP})"}],
         temperature=0.8,
         top_p=0.95,
         max_tokens=200,
@@ -141,7 +161,7 @@ async def ask(model: str, message: str) -> str:
     return response.choices[0].message.content or ""
 
 
-def judge(reply: str, expected: tuple[str, str | None]) -> list[str]:
+def judge(message: str, reply: str, expected: tuple[str, str | None]) -> list[str]:
     problems = []
     if LIGHT:
         reply = ECHO.sub("", ACTION.sub("", reply))  # The app cuts echoed stamps and ignores tags in light mode.
@@ -149,6 +169,8 @@ def judge(reply: str, expected: tuple[str, str | None]) -> list[str]:
     mood = MOOD.match(reply)
     if not mood or mood.group(1).lower() not in MOODS:
         problems.append("no mood tag first")
+    if "?" not in message:
+        reply = re.sub(r"\[check:[^\]]*\]", "", reply)  # The app ignores a check that no question asked for.
     actions = ACTION.findall(reply)
     kind, pattern = expected
     if len(actions) > 1:
@@ -190,8 +212,8 @@ async def main() -> None:
         good = 0
         notes = []
         for _ in range(runs):
-            reply = await ask(model, message)
-            problems = judge(reply, expected)
+            reply = await ask(model, message, HISTORY.get(name, []))
+            problems = judge(message, reply, expected)
             if problems:
                 notes.append(f"      {'; '.join(problems)}\n        {reply.strip()[:220]!r}")
             else:
