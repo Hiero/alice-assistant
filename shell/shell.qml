@@ -827,8 +827,12 @@ PanelWindow {
                 rotation: saved.sideways ? 90 : 0
                 Behavior on rotation { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
                 Behavior on restOffset { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-                source: "assets/book-spine.png"
-                onStatusChanged: if (status === Image.Error) source = "placeholder/book-spine.svg"
+                // The outfit's own book, or else the usual one, or else the placeholder.
+                readonly property var choices: [win.outfit ? "assets/outfits/" + win.outfit + "/book-spine.png" : "assets/book-spine.png", "assets/book-spine.png", "placeholder/book-spine.svg"]
+                property int choice: 0
+                onChoicesChanged: choice = 0
+                source: choices[choice]
+                onStatusChanged: if (status === Image.Error && choice < 2) Qt.callLater(() => choice++)
                 sourceSize: Qt.size(76, 392)
                 opacity: win.awake ? 0 : 1
                 Behavior on opacity { NumberAnimation { duration: 250 } }
@@ -837,8 +841,9 @@ PanelWindow {
             // A page turning, seen as a sliver sweeping along that top edge.
             Rectangle {
                 id: turningPage
-                // Follows the top edge of the pages, which rises away from the gutter.
-                y: openBook.y + 32 - 38 * Math.abs(x + width / 2 - parent.width / 2) / (openBook.width / 2)
+                // Follows the top edge of the pages, which arch up out of the gutter.
+                readonly property real fromGutter: Math.abs(x + width / 2 - parent.width / 2) / (openBook.width / 2)
+                y: openBook.y - 6 + 11 * (1 - fromGutter) + 37 * Math.exp(-6 * fromGutter)
                 width: 16; height: 22
                 radius: 3
                 color: "#fffaf0"
@@ -859,8 +864,12 @@ PanelWindow {
                 id: openBook
                 width: 242; height: 175
                 anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
-                source: "assets/book-back.png"
-                onStatusChanged: if (status === Image.Error) source = "placeholder/book-back.svg"
+                // The outfit's own book, or else the usual one, or else the placeholder.
+                readonly property var choices: [win.outfit ? "assets/outfits/" + win.outfit + "/book-back.png" : "assets/book-back.png", "assets/book-back.png", "placeholder/book-back.svg"]
+                property int choice: 0
+                onChoicesChanged: choice = 0
+                source: choices[choice]
+                onStatusChanged: if (status === Image.Error && choice < 2) Qt.callLater(() => choice++)
                 sourceSize: Qt.size(484, 350)
                 opacity: win.awake ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 250 } }
