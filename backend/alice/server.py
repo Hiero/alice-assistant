@@ -570,6 +570,18 @@ async def handle_client(reader: asyncio.StreamReader, writer: asyncio.StreamWrit
         finally:
             background.discard(asyncio.current_task())
 
+    async def keep_dressed() -> None:
+        """Tells the shell what she wears at once and when it changes (a holiday at midnight), since the closed book shows it too."""
+        told = None
+        try:
+            while True:
+                if (event := outfit_event(today())) != told:
+                    await send(event)
+                    told = event
+                await asyncio.sleep(30)
+        except ConnectionError:
+            pass
+
     async def opened(mode: str) -> None:
         """The book was opened. Greet once per day, before anything else she says."""
         nonlocal task, pending_greeting
@@ -707,6 +719,7 @@ async def handle_client(reader: asyncio.StreamReader, writer: asyncio.StreamWrit
             speaker.stop()
             await task
 
+    dressing = asyncio.create_task(keep_dressed()) if phone is None else None
     try:
         while line := await reader.readline():
             try:
@@ -769,6 +782,8 @@ async def handle_client(reader: asyncio.StreamReader, writer: asyncio.StreamWrit
     except ConnectionError:
         pass
     finally:
+        if dressing is not None:
+            dressing.cancel()
         if task is not None:
             task.cancel()
         if speaker is not None:
