@@ -60,7 +60,8 @@ class PhoneModel(
     private var turns = 0
     private var lastTurnAt = 0L
     private var idleRelease: kotlinx.coroutines.Job? = null
-    private fun prompt(light: Boolean) = context.assets.open(if (light) "offline-prompt-light.txt" else "offline-prompt.txt").bufferedReader().use { it.readText().trim() }
+    private fun prompt(light: Boolean) = asset(if (light) "offline-prompt-light.txt" else "offline-prompt.txt")
+    private fun asset(name: String) = context.assets.open(name).bufferedReader().use { it.readText().trim() }
 
     init {
         if (!file.exists()) state = State.MISSING
@@ -166,11 +167,12 @@ class PhoneModel(
         // Her outfit, as on the PC: Queen and Evil Alice bring their own manner; the others are only mentioned.
         val wearing = when (val name = outfit()) {
             "" -> ""
-            "evil" -> "\n\n" + context.assets.open("offline-evil.txt").bufferedReader().use { it.readText().trim() }
-            "queen" -> "\n\n" + context.assets.open("offline-queen.txt").bufferedReader().use { it.readText().trim() }
+            "evil", "queen" -> "\n\n" + asset("offline-$name.txt")
             else -> "\n\nRight now you are wearing your ${name.replace('_', ' ')} outfit."
         }
-        val base = prompt(loadedBrain == "light") + wearing
+        // The light brain follows its examples more than its instructions, so there their manner takes the place of hers.
+        val base = if (loadedBrain == "light" && outfit() in listOf("evil", "queen")) PhoneAlice.inTheirVoice(prompt(light = true), asset("offline-${outfit()}-light.txt"))
+            else prompt(loadedBrain == "light") + wearing
         val instructions = if (memories == null) base else "$base\n\nWhat you remember about the user:\n$memories"
         val earlier = alternating(offline.context)
         DebugLog.log("new phone conversation: ${earlier.size} earlier messages, ${if (memories == null) "no" else memories.lines().size} memories")

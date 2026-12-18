@@ -547,6 +547,8 @@ class AliceViewModel(app: Application) : AndroidViewModel(app) {
         phoneItems.add(reply)
     }
 
+    private val troubleWords by lazy { getApplication<Application>().assets.open("trouble-words.txt").bufferedReader().use { it.readText() } }
+
     /** Her own model writes the reply; the mood and action tags in it set her face and do the action.
      *
      * In order: the model's reply streams into a bubble (and her voice, sentence by sentence); if it asked for a
@@ -561,7 +563,9 @@ class AliceViewModel(app: Application) : AndroidViewModel(app) {
         if (phoneModel.state != PhoneModel.State.READY) status = "Waking up on your phone… this takes a few seconds"
         // The time it was sent, as the PC stamps messages, so she can set alarms and knows the day.
         val stamp = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("EEEE, yyyy-MM-dd HH:mm", java.util.Locale.ENGLISH))
-        val stamped = "$text\n\n(Sent $stamp. Phone: ${tools.stateLine()}.)"
+        val light = phoneModel.lightFile.exists() && currentBrain() == "light"
+        val gentle = if (light && dress.outfit in listOf("evil", "queen") && PhoneAlice.soundsTroubled(text, troubleWords)) "\n\n${PhoneAlice.BE_GENTLE}" else ""
+        val stamped = "$text$gentle\n\n(Sent $stamp. Phone: ${tools.stateLine()}.)"
         val prompt = if (pendingNote.isNotEmpty()) "($pendingNote)\n\n$stamped" else stamped
         pendingNote = ""
         DebugLog.log("to phone model: $prompt")

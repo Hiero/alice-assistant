@@ -195,6 +195,23 @@ object PhoneAlice {
 
     private val askCapabilities = Regex("^(?:what (?:can|do) you do(?: right now| now| here| offline)?|what are your (?:capabilities|abilities|skills)|help|o que (?:você|vc) (?:pode|consegue|sabe) fazer(?: agora)?|quais (?:são )?(?:as )?suas habilidades)$", RegexOption.IGNORE_CASE)
 
+    /** What the app adds to a message that sounds like trouble, while she's Evil or Queen Alice on the light brain:
+     * a model that small otherwise keeps teasing or playing now and then. */
+    const val BE_GENTLE = "(They are hurting. Stop teasing and playing: answer gently and sincerely, like a kind friend.)"
+
+    /** Whether [message] sounds like trouble, by the patterns in assets/trouble-words.txt ([words]), one per line. */
+    fun soundsTroubled(message: String, words: String): Boolean =
+        words.lines().filter { it.isNotBlank() }.any { Regex("(?<![\\p{L}])(?:$it)(?![\\p{L}])", RegexOption.IGNORE_CASE).containsMatchIn(message.replace('’', '\'')) }
+
+    /** The light [prompt] for Evil or Queen Alice: [persona] is her introduction and, after a blank line, her examples,
+     * which take the place of usual Alice's. backend/evals/offline.py puts them together the same way. */
+    fun inTheirVoice(prompt: String, persona: String): String {
+        val (who, examples) = persona.split("\n\nExamples:", limit = 2)
+        val rules = prompt.split("\n\n").drop(1).filterNot { it.startsWith("Examples:") }.joinToString("\n\n")
+            .replace("Reply warmly with words:", "Just reply with words, in your own manner:").replace("short and warm: one", "short: one")
+        return "$who\n\n$rules\n\nExamples:$examples"
+    }
+
     /** What she can do on the phone right now, written by the app so it's always true: [light] is the small model. */
     fun capabilities(light: Boolean): String = if (light) """
         I'm running light right now, to spare your phone, so I can chat but not do things myself. The phone still does these when you ask plainly:

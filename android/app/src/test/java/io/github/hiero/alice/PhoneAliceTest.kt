@@ -101,12 +101,41 @@ class PhoneAliceTest {
     }
 
     @Test fun alarmsAtATimeStayAlarms() {
-        mapOf("set an alarm for 7" to "07:00", "set an alarm for me for 7:30" to "07:30", "wake me up at 10 pm" to "22:00", "set my alarm for 6:45 am" to "06:45", "me acorda às 7 e meia" to "07:30")
+        mapOf("set an alarm for 6:30 pm" to "18:30", "set an alarm for 7" to "07:00", "set an alarm for me for 7:30" to "07:30", "wake me up at 10 pm" to "22:00", "set my alarm for 6:45 am" to "06:45", "me acorda às 7 e meia" to "07:30")
             .forEach { (said, time) -> assertEquals(said, "alarm" to time, tool(said)) }
     }
 
     @Test fun notesKeepTheirWords() {
         assertEquals("note" to "the cake takes half an hour", tool("make a note: the cake takes half an hour"))
         assertEquals("note" to "alarm for me for 10 minutes", tool("make a note: alarm for me for 10 minutes"))
+    }
+
+    @Test fun lightBrainSpeaksInTheirVoice() {
+        val assets = listOf(java.io.File("src/main/assets"), java.io.File("app/src/main/assets")).first { it.isDirectory }
+        val usual = java.io.File(assets, "offline-prompt-light.txt").readText().trim()
+        for ((name, opening) in listOf("evil" to "You are Evil Alice", "queen" to "You are Queen Alice")) {
+            val prompt = PhoneAlice.inTheirVoice(usual, java.io.File(assets, "offline-$name-light.txt").readText().trim())
+            assert(prompt.startsWith(opening))
+            assertEquals(1, Regex("Examples:").findAll(prompt).count())
+            assert("Victorian child" !in prompt && "warmly" !in prompt && "How wonderful!" !in prompt)
+            for (rule in listOf("Never say you did something", "Start every reply with one mood tag", "always reply in English", "You can only talk")) assert(rule in prompt) { "$name: $rule" }
+        }
+    }
+
+    @Test fun noticesTrouble() {
+        val words = listOf(java.io.File("src/main/assets"), java.io.File("app/src/main/assets")).first { it.isDirectory }.resolve("trouble-words.txt").readText()
+        val troubles = listOf(
+            "I'm exhausted today.", "I failed my exam", "I think nobody likes me", "my cat died this morning", "I’m so lonely", "I got fired", "my back hurts so much", "I'm really tired",
+            "my dad has cancer", "I keep worrying about money", "my girlfriend left me", "everything is going wrong lately", "I forgot my mom's birthday and she cried", "I had such a bad day",
+            "my grandma is in the hospital", "I've got a headache", "we broke up", "I feel like crying", "my sister passed away last week", "I lost my job", "I'm feeling really down today, work was awful",
+            "tô muito triste hoje", "meu avô faleceu ontem", "eu tô com medo de perder o emprego", "estou cansada", "tive um dia horrível", "minha cabeça tá doendo muito", "briguei com minha mãe",
+        )
+        val fine = listOf(
+            "are you evil?", "How about a hug?", "what's your opinion about Pandas?", "What's your favorite type of tea?", "good morning!", "tell me a joke", "I got the job!", "what's the capital of Australia?",
+            "I love this song", "who won the game?", "I'm happy today", "do you like cats?", "I finished my book", "can you put on some music?", "good night Alice", "thank you, you're the best",
+            "I had pizza for lunch", "I'm bored", "bom dia Alice", "qual seu livro favorito?", "estou feliz", "you're very cute, did you know that?", "are you happy being evil?", "my sister is visiting tomorrow",
+        )
+        assertEquals("", troubles.filterNot { PhoneAlice.soundsTroubled(it, words) }.joinToString())
+        assertEquals("", fine.filter { PhoneAlice.soundsTroubled(it, words) }.joinToString())
     }
 }

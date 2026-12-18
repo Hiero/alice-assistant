@@ -32,7 +32,22 @@ EVIL = "\n\n" + (ASSETS / f"offline-{OUTFIT}.txt").read_text().strip() if OUTFIT
 # any tag it writes and does plain commands itself. So every case is judged on its words alone: a mood tag first,
 # no claim of having done something, no echoed time stamp, and short.
 LIGHT = os.environ.get("ALICE_EVAL_PROMPT") == "light"
-PROMPT = (ASSETS / ("offline-prompt-light.txt" if LIGHT else "offline-prompt.txt")).read_text().strip() + EVIL + f"\n\nWhat you remember about the user:\n{MEMORIES}"
+
+
+def in_their_voice(prompt: str, persona: str) -> str:
+    """Evil or Queen Alice on the light model, as PhoneAlice.inTheirVoice: her introduction and examples replace the usual ones."""
+    who, examples = persona.split("\n\nExamples:", 1)
+    rules = "\n\n".join(part for part in prompt.split("\n\n")[1:] if not part.startswith("Examples:"))
+    rules = rules.replace("Reply warmly with words:", "Just reply with words, in your own manner:").replace("short and warm: one", "short: one")
+    return f"{who}\n\n{rules}\n\nExamples:{examples}"
+
+
+BASE = (ASSETS / ("offline-prompt-light.txt" if LIGHT else "offline-prompt.txt")).read_text().strip()
+if LIGHT and EVIL:
+    BASE = in_their_voice(BASE, (ASSETS / f"offline-{OUTFIT}-light.txt").read_text().strip())
+else:
+    BASE += EVIL
+PROMPT = BASE + f"\n\nWhat you remember about the user:\n{MEMORIES}"
 
 # The phone stamps each message with its time, as the PC does; a fixed one keeps runs comparable.
 STAMP = "Wednesday, 2026-11-18 21:40. Phone: ringer sound on, Do Not Disturb off, flashlight off"
@@ -149,7 +164,18 @@ NOTE_BEFORE = [
 HISTORY = {"note after a note": NOTE_BEFORE, "check after a note": NOTE_BEFORE}
 
 
+BE_GENTLE = "(They are hurting. Stop teasing and playing: answer gently and sincerely, like a kind friend.)"
+TROUBLE = [re.compile(rf"(?<![^\W\d_])(?:{line})(?![^\W\d_])", re.IGNORECASE) for line in (ASSETS / "trouble-words.txt").read_text().splitlines() if line]
+
+
+def sounds_troubled(message: str) -> bool:
+    """As PhoneAlice.soundsTroubled."""
+    return any(pattern.search(message.replace("’", "'")) for pattern in TROUBLE)
+
+
 async def ask(model: str, message: str, earlier: list[dict] = []) -> str:
+    if LIGHT and EVIL and sounds_troubled(message):
+        message += f"\n\n{BE_GENTLE}"  # The app adds this for Evil and Queen Alice on the light brain.
     response = await client.chat.completions.create(
         model=model,
         messages=[{"role": "system", "content": PROMPT}, *earlier, {"role": "user", "content": f"{message}\n\n(Sent {STAMP})"}],

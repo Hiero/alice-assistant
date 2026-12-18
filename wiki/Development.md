@@ -29,6 +29,7 @@ The phone's own prompt has its own eval, run against a model of the same size in
 ```sh
 uv run python -m evals.offline gemma4:e4b
 ALICE_EVAL_PROMPT=light uv run python -m evals.offline gemma4:e2b   # her light brain
+ALICE_EVAL_PROMPT=light ALICE_EVAL_OUTFIT=evil uv run python -m evals.kindness gemma4:e2b   # she drops the act when the user is hurting
 ```
 
 ## Phone app tests
