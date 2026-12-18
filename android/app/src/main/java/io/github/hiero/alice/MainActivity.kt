@@ -5,7 +5,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -68,10 +67,11 @@ import androidx.compose.ui.unit.dp
 /** The app's one screen: Alice at the top, the conversation under her, and a row to type or talk. All the logic
  * lives in [AliceViewModel]; this file only draws it. */
 class MainActivity : ComponentActivity() {
-    private val vm: AliceViewModel by viewModels()
+    private val vm by lazy { AliceApp.of(this).alice }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AliceApp.of(this).created()
         enableEdgeToEdge()
         applySetup(intent)
         setContent { AliceTheme { AliceScreen(vm) } }
@@ -84,12 +84,17 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        vm.setForeground(true)
+        AliceApp.of(this).started()
     }
 
     override fun onStop() {
         super.onStop()
-        vm.setForeground(false)
+        AliceApp.of(this).stopped()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        AliceApp.of(this).destroyed()
     }
 
     /** Set up over adb: am start -n io.github.hiero.alice/.MainActivity --es host ... --ei port ... --es token ... */

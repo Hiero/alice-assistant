@@ -402,7 +402,7 @@ class AliceViewModel(app: Application) : AndroidViewModel(app) {
         runCatching { socket?.close() }
         socket = null
         writer = null
-        if (thinking) { thinking = false; replyIndex = -1 }
+        if (thinking) { thinking = false; replyIndex = -1; status = ""; stage = "listening" }
         confirm = null
         connection = if (token.isEmpty()) Connection.NOT_SET_UP else Connection.OFFLINE
     }
@@ -848,6 +848,7 @@ class AliceViewModel(app: Application) : AndroidViewModel(app) {
         val pm = getApplication<Application>().packageManager
         val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         return pm.queryIntentActivities(launcher, 0)
+            .filter { it.activityInfo.packageName != getApplication<Application>().packageName || it.activityInfo.name == MainActivity::class.java.name }  // She's listed once.
             .map { PhoneAlice.App(it.loadLabel(pm).toString(), it.activityInfo.packageName) }
             .distinctBy { it.pkg }
             .sortedBy { it.label.lowercase() }

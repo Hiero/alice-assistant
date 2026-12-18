@@ -70,6 +70,14 @@ android {
     }
     sourceSets.getByName("main").assets.srcDir(avatarDir)
     sourceSets.getByName("main").res.srcDir(iconDir)
+    // Your own additions, in android/private (not in git): debug builds take them in when they're there, releases never do.
+    val own = rootProject.file("private")
+    if (own.resolve("AndroidManifest.xml").exists()) sourceSets.getByName("debug") {
+        manifest.srcFile(own.resolve("AndroidManifest.xml"))
+        java.srcDir(own.resolve("java"))
+        res.srcDir(own.resolve("res"))
+        assets.srcDir(own.resolve("assets"))
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

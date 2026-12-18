@@ -28,4 +28,5 @@ __pycache__/
 /android/build/
 /android/app/build/
 /android/icon/
+/android/private/
 /android/app/libs/*.aar

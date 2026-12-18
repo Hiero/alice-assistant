@@ -30,6 +30,7 @@
     </queries>
 
     <application
+        android:name=".AliceApp"
         android:label="Alice"
         android:icon="@mipmap/ic_launcher"
         android:theme="@style/Theme.Alice"
