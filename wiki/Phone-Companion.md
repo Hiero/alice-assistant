@@ -52,6 +52,7 @@ Her phone model answers with an action tag when there's something to do, and the
 - alarms and timers in the Clock app, notes and "remember that…" (added to her PC notes and memory on the next sync)
 - the flashlight, vibrate/silent/sound, volume, music keys; Do Not Disturb and brightness after you allow them once. Android doesn't let apps switch Wi-Fi, mobile data, Bluetooth or airplane mode, so for those she opens the switch for you
 - holidays, birthdays and her outfit for the day, from what the PC last told her
+- her clothes: "wear your Christmas outfit", "change back to your usual dress" (English or Portuguese), done by the app itself in both brains, and passed on to the PC with the next connection
 
 ## Talking to her
 

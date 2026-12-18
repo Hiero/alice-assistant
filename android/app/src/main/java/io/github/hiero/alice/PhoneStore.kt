@@ -68,6 +68,12 @@ class PhoneStore(context: Context) {
         write(offlineFile, json.put("memories", memories).toString())
     }
 
+    /** The outfit she was asked to put on, "" for none, as the PC's own "worn". */
+    @Synchronized fun setWorn(worn: String) {
+        val json = runCatching { JSONObject(offlineFile.readText()) }.getOrDefault(JSONObject())
+        write(offlineFile, json.put("worn", worn).toString())
+    }
+
     /** A memory made offline counts at once, before the PC has it. */
     @Synchronized fun addMemory(fact: String) {
         val now = offline()

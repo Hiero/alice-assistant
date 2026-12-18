@@ -253,6 +253,16 @@ class AliceViewModel(app: Application) : AndroidViewModel(app) {
         if (name != dress.outfit || hat != dress.hat) wear(JSONObject().put("outfit", name).put("faces", hasFaces(name)).put("hat", hat))
     }
 
+    /** Asked on the phone to change clothes. Kept for the next days too, and told to the PC once it's back. */
+    private fun changeClothes(asked: String): PhoneAlice.Answer? {
+        val name = if (asked == Wardrobe.USUAL) "" else asked
+        if (name.isNotEmpty() && runCatching { getApplication<Application>().assets.open("avatar/outfits/$name/alice-neutral.png").close() }.isFailure) return null
+        store.setWorn(name)
+        prefs.edit().putString("wornHere", asked).apply()
+        dressForTheDay()
+        return Wardrobe.reply(asked, dress.outfit)
+    }
+
     /** On the first open of a day with a holiday or birthday, she says so, as the desktop does. */
     private fun greetForTheDay() {
         val today = java.time.LocalDate.now().toString()
@@ -346,6 +356,11 @@ class AliceViewModel(app: Application) : AndroidViewModel(app) {
                     store.saveOffline(answer.optString("memories"), answer.optJSONArray("context"),
                         outfit?.optJSONArray("birthdays"), outfit?.optString("worn").orEmpty(), outfit?.optJSONObject("greetings"))
                     wear(outfit)
+                    prefs.getString("wornHere", null)?.let { asked ->  // Changed on the phone meanwhile: the PC follows.
+                        store.setWorn(if (asked == Wardrobe.USUAL) "" else asked)
+                        dressForTheDay()
+                        send(JSONObject().put("type", "set_outfit").put("name", asked))
+                    }
                     answer.optJSONObject("settings")?.let { settings ->
                         prefs.edit().putString("steamId", settings.optString("steam_id")).putString("steamCountry", settings.optString("steam_country", "br"))
                             .putString("newsEdition", settings.optString("news_edition", "us")).apply()
@@ -468,6 +483,11 @@ class AliceViewModel(app: Application) : AndroidViewModel(app) {
             var answer = quick ?: PhoneAlice.answer(text, apps)
             var did = ""
             // A command is done before she says so, so she never claims something that failed (a missing permission).
+            (answer.action as? PhoneAlice.Action.Tool)?.takeIf { it.tag == "outfit" }?.let { tool ->
+                val changed = changeClothes(tool.arg)
+                answer = changed ?: PhoneAlice.Answer("I looked all through my wardrobe, but that one isn't on this phone.", "worried")
+                pendingNote = if (changed != null) "You just changed your clothes, as the user asked." else "The user asked for an outfit that isn't on this phone, so you didn't change."
+            }
             (answer.action as? PhoneAlice.Action.Tool)?.let { tool ->
                 val outcome = tools.run(tool.tag, tool.arg, text)
                 DebugLog.log("command ${tool.tag} ${tool.arg}: ${if (outcome.done) "done" else "not done"} ${outcome.note}")
@@ -719,7 +739,12 @@ class AliceViewModel(app: Application) : AndroidViewModel(app) {
                 items.add(ChatItem(true, event.optString("text")))
                 replyIndex = -1
             }
-            "outfit" -> wear(event)
+            "outfit" -> {
+                wear(event)
+                prefs.edit().remove("wornHere").apply()
+                // Remembered as asked for, unless the day alone explains it, so it stays on when the PC goes off.
+                store.setWorn(dress.outfit.takeIf { it != Occasions.outfit(java.time.LocalDate.now(), "") }.orEmpty())
+            }
             "mood" -> mood = event.optString("mood", "neutral")
             "status", "notice" -> status = event.optString("text", event.optString("message"))
             "confirm" -> confirm = ConfirmCard(event.optString("id"), event.optString("title"), event.optString("detail"))

@@ -192,6 +192,7 @@ object PhoneAlice {
         • settings: "turn on the flashlight", "put my phone on vibrate", "turn on do not disturb", "volume up"
         • music: "pause the music", "next song"
         • notes and memories: "make a note: buy milk", "remember that my sister is called Ana"
+        • my clothes: "wear your Christmas outfit", "change back to your usual dress"
         Anything trickier waits until I'm fully awake or back on your computer.
     """.trimIndent() else """
         Away from your computer, on the phone itself, I can:
@@ -199,6 +200,7 @@ object PhoneAlice {
         • set alarms and timers, and save notes and things to remember (they reach your computer later)
         • look up the weather, exchange rates, news, and Steam prices and wishlist sales
         • switch the flashlight, vibrate, silent, Do Not Disturb, volume and brightness, and control the music
+        • change my clothes: "wear your Christmas outfit"
         Wi-Fi, mobile data and Bluetooth I can only open the switch for. Anything on your computer waits until I can reach it.
     """.trimIndent()
 
@@ -222,6 +224,7 @@ object PhoneAlice {
         commands.firstNotNullOfOrNull { (regex, make) -> regex.matchEntire(text)?.let(make) }?.let { (tag, arg) ->
             return Answer(commandReply(tag, arg), "happy", Action.Tool(tag, arg))
         }
+        Wardrobe.asked(text)?.let { return Answer("", "happy", Action.Tool("outfit", it)) }
         remindIn.matchEntire(text)?.let { match ->
             val length = PhoneTools.parseTimer(match.groupValues[1])?.first ?: return@let
             val what = match.groupValues[2].trim()
