@@ -76,7 +76,7 @@ class VoiceInput(private val context: Context) {
 
     /** Android's on-device recogniser, for when the PC is out of reach. Must be called on the main thread;
      * [done] gets the text, or "" when nothing was understood, and [failed] a reason it couldn't listen. */
-    fun recognise(done: (String) -> Unit, failed: (String) -> Unit) {
+    fun recognise(words: List<String> = emptyList(), done: (String) -> Unit, failed: (String) -> Unit) {
         if (!canRecogniseOffline) { failed("This phone can't recognise speech offline."); return }
         recogniser?.destroy()
         val r = SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
@@ -110,16 +110,16 @@ class VoiceInput(private val context: Context) {
                         }
                     }
                 }
-                listen(r, usable, done, failed)
+                listen(r, usable, words, done, failed)
             }
             override fun onError(error: Int) {
                 DebugLog.log("couldn't check offline speech packs (error $error); trying anyway")
-                listen(r, listOf(java.util.Locale.getDefault().toLanguageTag()), done, failed)
+                listen(r, listOf(java.util.Locale.getDefault().toLanguageTag()), words, done, failed)
             }
         })
     }
 
-    private fun listen(r: SpeechRecognizer, languages: List<String>, done: (String) -> Unit, failed: (String) -> Unit) {
+    private fun listen(r: SpeechRecognizer, languages: List<String>, words: List<String>, done: (String) -> Unit, failed: (String) -> Unit) {
         r.setRecognitionListener(object : RecognitionListener {
             override fun onResults(results: Bundle?) {
                 val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
@@ -149,6 +149,8 @@ class VoiceInput(private val context: Context) {
         // With English and Portuguese both installed, the recogniser picks between them as you speak.
         if (languages.size > 1) intent.putExtra(RecognizerIntent.EXTRA_ENABLE_LANGUAGE_DETECTION, true)
             .putStringArrayListExtra(RecognizerIntent.EXTRA_LANGUAGE_DETECTION_ALLOWED_LANGUAGES, ArrayList(languages))
+        // Words it would otherwise hear as something it knows better.
+        if (words.isNotEmpty()) intent.putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, ArrayList(words))
         r.startListening(intent)
     }
 

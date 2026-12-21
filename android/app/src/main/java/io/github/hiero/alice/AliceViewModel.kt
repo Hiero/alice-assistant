@@ -96,6 +96,13 @@ class AliceViewModel(app: Application) : AndroidViewModel(app) {
     private val voiceInput = VoiceInput(app)
     var listening by mutableStateOf(false); private set
 
+    /** Set by a screen that answers some words itself: called with what the phone heard; true = handled there,
+     * nothing goes to her model. */
+    var heardHere: ((String) -> Boolean)? = null
+
+    /** Words the phone's recogniser should expect while that screen is open, such as names it doesn't know. */
+    var listenFor: List<String> = emptyList()
+
     fun talk() {
         if (listening) { voiceInput.stop(); return }
         if (thinking) return
@@ -122,10 +129,11 @@ class AliceViewModel(app: Application) : AndroidViewModel(app) {
         } else {
             DebugLog.log("listening on the phone")
             voiceInput.recognise(
+                words = listenFor,
                 done = { text ->
                     listening = false
                     status = if (text.isBlank()) "I didn't hear anything." else ""
-                    if (text.isNotBlank()) sendMessage(text)
+                    if (text.isNotBlank() && heardHere?.invoke(text) != true) sendMessage(text)
                 },
                 failed = { reason -> listening = false; status = reason },
             )
@@ -147,6 +155,14 @@ class AliceViewModel(app: Application) : AndroidViewModel(app) {
         prefs.edit().putBoolean("phoneVoice", on).apply()
         if (!on) { phoneVoice.stop(); phoneVoice.release() }
     }
+
+    /** Her phone voice, only while one of her screens is open: a reply still being written when she is closed
+     * stays in the chat but is not spoken. */
+    private fun sayOnPhone(words: String) { if (foreground) phoneVoice.say(words) }
+
+    /** Counts her screens closing: a reply whose turn was closed on stays silent even if she is opened again
+     * before it is finished. */
+    private var closings = 0
 
     /** Stops her talking, wherever the voice is coming from. */
     private fun hush() {
@@ -274,12 +290,14 @@ class AliceViewModel(app: Application) : AndroidViewModel(app) {
         DebugLog.log("greeting for the day")
         items.add(ChatItem(false, words, onPhone = !usingPc))
         mood = "happy"
-        if (speaksOnPhone) phoneVoice.say(words) else { speakStart = 0L; speak(words.length) }
+        if (speaksOnPhone) sayOnPhone(words) else { speakStart = 0L; speak(words.length) }
         finishTurn()
     }
 
     fun setForeground(visible: Boolean) {
         foreground = visible
+        DebugLog.log(if (visible) "on screen" else "off screen, voice stopped")
+        if (!visible) closings++
         if (visible) {
             apps = installedApps()
             if (!usingPc) { dressForTheDay(); greetForTheDay() }
@@ -502,7 +520,7 @@ class AliceViewModel(app: Application) : AndroidViewModel(app) {
             mood = answer.mood
             speakStart = 0L
             hush()
-            if (speaksOnPhone) phoneVoice.say(answer.text) else speak(answer.text.length)
+            if (speaksOnPhone) sayOnPhone(answer.text) else speak(answer.text.length)
             finishTurn()
             DebugLog.log("phone shortcut: \"$text\" -> ${answer.action ?: "no action"}")
             answer.action?.let { action ->
@@ -575,13 +593,14 @@ class AliceViewModel(app: Application) : AndroidViewModel(app) {
         var spoken = 0  // How much of the reply has gone to her voice.
         hush()
         val talking = speaksOnPhone
+        val opened = closings
         // Sends her voice each finished sentence as it streams in, and the rest once the reply is complete.
         fun speakFinished(text: String, final: Boolean) {
-            if (!talking || spoken >= text.length) return
+            if (!talking || opened != closings || spoken >= text.length) return
             val rest = text.substring(spoken)
-            if (final) { phoneVoice.say(rest); spoken = text.length; return }
+            if (final) { sayOnPhone(rest); spoken = text.length; return }
             val end = Regex("(?<=[.!?…:])\\s+").findAll(rest).lastOrNull() ?: return
-            phoneVoice.say(rest.substring(0, end.range.first))
+            sayOnPhone(rest.substring(0, end.range.first))
             spoken += end.range.last + 1
         }
         /** Streams one model reply into her bubble, after [before] (what she already said this turn). */
